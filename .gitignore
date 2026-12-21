@@ -1,0 +1,14 @@
+private/
+runtime/
+python.zip
+__pycache__/
+preview.png
+*.db
+.env
+.env.*
+.venv/
+*.sqlite*
+*.pem
+*.key
+pilot-logins.txt
+mobile-preview.png

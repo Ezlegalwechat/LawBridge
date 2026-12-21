@@ -1,0 +1,78 @@
+import os,tempfile
+temp=tempfile.TemporaryDirectory()
+os.environ['LB_DATA']=temp.name
+from playwright.sync_api import sync_playwright
+from threading import Thread
+from app import app, data
+from waitress import serve
+Thread(target=serve,args=(app,),kwargs={'host':'127.0.0.1','port':8078},daemon=True).start()
+with sync_playwright() as p:
+ b=p.chromium.launch(channel="msedge")
+ page=b.new_page(viewport={'width':1360,'height':920})
+ errors=[]
+ page.on("pageerror",lambda e:errors.append(str(e)))
+ def widths(label):
+    for width in (320,375,390,768,820,1024,1360):
+        page.set_viewport_size({'width':width,'height':840})
+        actual=page.evaluate("document.documentElement.scrollWidth")
+        if actual>width: errors.append((label,width,actual))
+    page.set_viewport_size({'width':390,'height':840})
+ page.set_default_timeout(3500)
+ page.goto("http://127.0.0.1:8078")
+ page.wait_for_selector('h1')
+ from PIL import Image
+ import io
+ Image.open(io.BytesIO(page.screenshot())).resize((816,552)).save("preview.png")
+ page.set_viewport_size({'width':390,'height':840})
+ for route in ['home','guides','templates','lawyers','pro']:
+    page.goto("http://127.0.0.1:8078/#"+route)
+    page.wait_for_timeout(150)
+    widths(route)
+    if route=='home': page.screenshot(path='mobile-preview.png')
+ page.locator('main [data-do=login]').click()
+ widths('login')
+ email,pw=(data/'pilot-logins.txt').read_text().splitlines()[0].split()
+ page.fill('[name=email]',email)
+ page.fill('[name=password]',pw)
+ page.click('dialog form button')
+ page.wait_for_selector('a.card')
+ widths('workspace')
+ page.click('a.card')
+ page.wait_for_selector('aside')
+ widths('lawyer case')
+ page.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+ widths('expanded tools')
+ page.evaluate("document.querySelectorAll('details').forEach(d=>d.open=false)")
+ page.locator('summary',has_text='Drafting').click()
+ page.click('[data-do=outline]')
+ page.get_by_text('Save draft',exact=True).click()
+ page.get_by_text('Review for release',exact=True).click()
+ page.get_by_text('Approve & share with client',exact=True).click()
+ page.get_by_text('Approved update',exact=False).first.wait_for()
+ page.click('[data-do=profile]')
+ page.click('[data-do=logout]')
+ page.wait_for_selector('.hero')
+ page.click('[data-do=ask]')
+ page.wait_for_selector('dialog a')
+ page.click('dialog [data-do=dismiss]')
+ page.click('nav a[href="#lawyers"]')
+ page.locator('[data-do=enquire]').first.click()
+ email,pw=(data/'pilot-logins.txt').read_text().splitlines()[3].split()
+ page.fill('[name=email]',email)
+ page.fill('[name=password]',pw)
+ page.click('dialog form button')
+ page.fill('[name=subject]','Test matter')
+ page.fill('[name=party]','Example Inc')
+ page.fill('[name=when]','2027-01-01T10:00')
+ page.click('dialog form button')
+ page.wait_for_selector('aside')
+ widths('client enquiry')
+ page.click('nav a[href="#cases"]')
+ page.locator('a.card',has_text='April salary').click()
+ page.wait_for_selector('aside')
+ widths('active client')
+ page.locator('aside summary').first.click()
+ widths('client upload')
+ assert not errors,errors
+ print('Browser workflow and widths passed')
+ b.close()
