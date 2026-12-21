@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: lawbridge-portal
+    runtime: python
+    region: singapore
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    disk:
+      name: lawbridge-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: LB_HOSTED
+        value: "1"
+      - key: LB_DATA
+        value: /var/data
+      - key: LB_MASTER_SECRET
+        generateValue: true

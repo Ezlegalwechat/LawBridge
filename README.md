@@ -1,5 +1,16 @@
 # LawBridge Singapore
 
+## Hosted fictional pilot
+
+GitHub Pages serves the preview from the root index.html. The Python service serves the functional portals from static/index.html. They share the visual assets. Changing DNS alone cannot start the Python service.
+
+1. In the [Render dashboard](https://dashboard.render.com/), choose New → Blueprint and select Ezlegalwechat/LawBridge on main. Review the estimated charges before confirming. The blueprint requests one paid Singapore web service with a 1 GB persistent disk. Automatic deploys are off.
+2. Keep the generated LB_MASTER_SECRET private and backed up separately from the disk. Do not replace it on redeploy. The server fails closed if existing data cannot be decrypted. Local demo accounts and local files are excluded.
+3. On the assigned HTTPS service address check /healthz, register a fictional professional and a client in separate browser profiles. The directory starts empty. In the service shell use `python app.py review` for operator approval after checking the application. Sign back in as the professional. Test an enquiry, acceptance, a fictional upload and a restart before switching traffic.
+4. Add lawbridge.app and www.lawbridge.app to the web service under Settings → Custom Domains. In Base44 replace only the GitHub website records with the values shown for that service. Preserve mail, verification and unrelated records. Verify both hostnames and TLS in Render, then check login and case isolation again. Keep the GitHub preview available for rollback until the switch is confirmed.
+
+This is for fictional data. The online pilot has no live AI model, paid services integration or automated credential verification. See Coverage.md for remaining security and privacy work. Run `python test_hosted.py` from the project root to exercise hosted mode with temporary data.
+
 The original Windows workspace includes a portable Python runtime. Double-click **Start LawBridge.cmd** to use it. The repository excludes the runtime, generated accounts, encryption keys and local data.
 
 For a fresh clone on Windows, install Python 3.12 and run these commands in PowerShell from the project folder.

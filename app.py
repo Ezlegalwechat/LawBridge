@@ -1,4 +1,4 @@
-import io, json, re, os, secrets, sqlite3, time, hashlib, sys
+import io, json, re, os, secrets, sqlite3, time, hashlib, sys, base64
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from flask import Flask, request, session, g, abort, send_file, jsonify
@@ -9,16 +9,34 @@ import pyotp
 from waitress import serve
 
 root = Path(__file__).parent
-data = Path(os.getenv('LB_DATA', root/'private'))
+hosted = os.getenv('LB_HOSTED')=='1' or os.getenv('RENDER')=='true'
+data = Path(os.environ['LB_DATA'] if hosted else os.getenv('LB_DATA', root/'private'))
+hosts=['localhost','127.0.0.1']
+if hosted:
+    hosts=['lawbridge.app','www.lawbridge.app']
+    if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
+        hosts.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+    # Linux bind mounts can share the parent device number.
+    if not data.is_absolute() or (os.getenv('RENDER')=='true' and not data.is_mount()
+        and not any(line.split()[4]==str(data) for line in Path('/proc/self/mountinfo').read_text().splitlines())):
+        raise RuntimeError('Persistent storage is required')
+    secret=os.environ['LB_MASTER_SECRET'].encode()
+    if len(secret)<32:
+        raise RuntimeError('A generated hosting secret is required')
+    key_bytes=base64.urlsafe_b64encode(hashlib.sha256(b'lawbridge-data-v1:'+secret).digest())
+else:
+    data.mkdir(exist_ok=True)
+    key = data/'key'
+    if not key.exists():
+        key.write_bytes(Fernet.generate_key())
+    key_bytes=key.read_bytes()
 data.mkdir(exist_ok=True)
-key = data/'key'
-if not key.exists():
-    key.write_bytes(Fernet.generate_key())
-box = Fernet(key.read_bytes())
+box = Fernet(key_bytes)
 app = Flask(__name__)
-app.config.update(SECRET_KEY=hashlib.sha256(key.read_bytes()).digest(), MAX_CONTENT_LENGTH=6*1024**2,
+app.config.update(SECRET_KEY=hashlib.sha256(key_bytes).digest(), MAX_CONTENT_LENGTH=6*1024**2,
     SESSION_COOKIE_SAMESITE='Strict', SESSION_COOKIE_HTTPONLY=True, PERMANENT_SESSION_LIFETIME=1800,
-    TRUSTED_HOSTS=['localhost','127.0.0.1'])
+    SESSION_COOKIE_SECURE=hosted,SESSION_COOKIE_NAME='__Host-lawbridge' if hosted else 'session',
+    TRUSTED_HOSTS=hosts)
 ph = PasswordHasher()
 def seal(o):
     return box.encrypt(json.dumps(o,ensure_ascii=False).encode())
@@ -43,7 +61,14 @@ with db() as c:
     for table in ('users','cases','files'):
         c.execute(f'create table if not exists {table}(id text primary key,body blob)')
     c.executescript('create table if not exists audit(at,actor,action,target); create table if not exists attempts(at real);')
-    if not rows(c,'users'):
+    if hosted:
+        users=rows(c,'users')
+        if any(x.get('demo') for x in users):
+            raise RuntimeError('Refusing to serve demo accounts online')
+        c.execute('create table if not exists key_check(id integer primary key, body blob)')
+        c.execute('insert or ignore into key_check values(1,?)',(seal('lawbridge'),))
+        read(c.execute('select body from key_check where id=1').fetchone()[0])
+    elif not rows(c,'users'):
         logins=[]
         for i,(role,name,profile) in enumerate([
             ('lawyer','Clara Tan','Harbour Legal • Employment, Civil, Business • English, Mandarin • Central • Video'),
@@ -63,7 +88,7 @@ c.close()
 
 @app.before_request
 def begin():
-    if request.endpoint in ('static','index'): return
+    if request.endpoint in ('static','index','health'): return
     session.setdefault('csrf',uid())
     if request.method=='POST' and request.headers.get('X-CSRF')!=session['csrf']:
         abort(403)
@@ -75,6 +100,8 @@ def begin():
 
 @app.after_request
 def finish(r):
+    if hosted:
+        r.headers['Strict-Transport-Security']='max-age=31536000'
     r.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
     'Content-Security-Policy':"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
     if 'c' in g and r.status_code<400:
@@ -88,6 +115,12 @@ def finish(r):
 def close(exc):
     if 'c' in g:
         g.c.close()
+
+@app.get('/healthz')
+def health():
+    with sqlite3.connect(data/'pilot.db') as conn:
+        conn.execute('select id from users limit 1').fetchone()
+    return {'status':'ok'}
 
 @app.get('/')
 def index():
@@ -347,10 +380,18 @@ if __name__=='__main__':
                     if role in ('staff','lawyer'):
                         firm_code=input('Verified firm ID (same for established colleagues only): ').strip().lower()
                         if not re.fullmatch('[a-z0-9_-]{3,50}',firm_code): continue
+                        c.execute('begin immediate')
+                        u=get(c,'users',u['id'])
+                        if not u or u['role']!='pending':
+                            c.rollback()
+                            continue
                         u['firm_id']='verified-'+firm_code
                         u.pop('sid',None)
                         u['role']=role
                         save(c,'users',u)
                         c.execute('insert into audit values (?,?,?,?)',(now(),'operator','verify '+role,u['id']))
+                        c.commit()
     else:
-        serve(app,host='127.0.0.1',port=8077,max_request_body_size=6500000)
+        serve(app,host='0.0.0.0' if hosted else '127.0.0.1',
+              port=int(os.getenv('PORT','10000')) if hosted else 8077,
+              url_scheme='https' if hosted else 'http',max_request_body_size=6500000)
