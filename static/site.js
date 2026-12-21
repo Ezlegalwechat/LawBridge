@@ -1,4 +1,5 @@
 const $=s=>document.querySelector(s),main=$('main'),dialog=$('dialog')
+const preview=document.documentElement.hasAttribute('data-preview')
 let S,U,M,zh=localStorage.lang=='zh',route,mid
 const T=(a,b)=>zh?b:a, esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
@@ -62,13 +63,13 @@ const titles=()=>[T('Home','首页'),T('Legal guides','法律指南'),T('Find a 
 function header(){
  $('header').innerHTML=`<nav><a href="#home" class="logo"><span class="brand-icon"></span><span class="brand-word">LawBridge</span></a>
  <div class="row links">${routes.slice(0,4).map((r,i)=>link(r,titles()[i],route==r?'active':'')).join('')}</div>
- <div class="row">${btn('lang',icon('globe')+T('中文','EN'),'','plain')}${U?btn('profile',esc(U.name.slice(0,15)),'','plain')+link('cases',U.role=='client'?titles()[4]:'Workspace','btn primary'):btn('login',T('Sign in','登录'),'','plain')+link('pro',T('For professionals','专业门户'),'btn primary')}</div></nav>`
+ <div class="row">${btn('lang',icon('globe')+T('中文','EN'),'','plain')}${U?btn('profile',esc(U.name.slice(0,15)),'','plain')+link('cases',U.role=='client'?titles()[4]:'Workspace','btn primary'):(preview?link('cases',T('Preview','预览')):btn('login',T('Sign in','登录'),'','plain'))+link('pro',T('For professionals','专业门户'),'btn primary')}</div></nav>`
 }
 function home(){
  return `<section class="hero wrap">${landscape()}<div class="intro"><div class="tag">${T('Singapore legal assistant','新加坡法律助手')}</div>
  <h1>${T('Legal help, in<br><em>plain language.</em>','法律问题，<br><em>简单说清。</em>')}</h1>
  <p>${T('Ask a question in English or Chinese, explore official guides, or connect with a lawyer.','用中文或英文提问，查看官方指南，或联系律师。')}</p>
- <form class="ask" data-path="ask">${icon('star')}<input name="q" aria-label="Question" required placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button class="primary" aria-label="Ask">${icon('arrow')}</button></form>
+ <form class="ask" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="Question" required placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button class="primary" aria-label="Ask">${icon('arrow')}</button></form>
  <div class="row chips"><small>${T('Try','试试')}</small>${[T('Unpaid salary','拖欠工资'),T('Tenancy deposit','租房押金'),T('Small claims','小额索偿')].map(q=>btn('ask',q,q)).join('')}</div></div></section>`+
  wrap(`<h2>${T('Explore LawBridge','探索 LawBridge')}</h2><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">↗</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Understand your next steps','了解下一步'),T('Search by area and language','按领域和语言搜索'),T('Prepare for a consultation','为咨询做准备'),T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div>`)
 }
@@ -95,9 +96,10 @@ function library(){
 function directory(){
  return wrap(`<h1>${titles()[2]}</h1><p>${T('Pilot directory · Fictional profiles for practice enquiries.','试用目录 · 虚构档案仅供测试。')}</p>
  <div class="row">${search('filter',T('Name, firm or qualification','姓名、机构或资历'))}${[['Practice',...new Set(guides.map(a=>a[0]))],['Language','English','Mandarin','Malay'],['Location','Central','East'],['Meeting','Video','In person']].map(a=>select(a[0],a)).join('')}</div>
- <div class="grid">${S.lawyers.map(l=>`<div class="card" data-search="${esc([l.name,l.profile,l.category].join(' '))}"><span class="tile">${esc(l.name[0])}</span><h2>${esc(l.name)}</h2><small>${esc(l.category)} · ${l.demo?'Fictional':'Operator reviewed'}</small><p>${esc(l.profile)}</p>${btn('enquire',T('Request consultation','申请咨询'),l.id,'primary')}</div>`).join('')}</div><p id="empty" hidden>No matches. Try fewer filters.</p>`)
+ <div class="grid">${S.lawyers.map(l=>`<div class="card" data-search="${esc([l.name,l.profile,l.category].join(' '))}"><span class="tile">${esc(l.name[0])}</span><h2>${esc(l.name)}</h2><small>${esc(l.category)} · ${l.demo?'Fictional':'Operator reviewed'}</small><p>${esc(l.profile)}</p>${preview?link('cases',T('Preview client portal','预览客户门户'),'btn') : btn('enquire',T('Request consultation','申请咨询'),l.id,'primary')}</div>`).join('')}</div><p id="empty" hidden>No matches. Try fewer filters.</p>`)
 }
 function auth(register=false,pro=route=='pro'){
+ if(preview)return
  pop(register?(pro?'Professional application':T('Create an account','注册')):T('Sign in','登录'),form('account/'+(register?'register':'login'),
  `<input type="hidden" name="type" value="${pro?'professional':'client'}">`+
  (register?input('name',T('Name','姓名'))+(pro?select('category',['Advocate & Solicitor','In-house Counsel','Paralegal','Legal Executive','Legal Secretary','Organisation','Other'])+input('listing','Public directory listing (firm, areas, languages, location)')+input('profile','Private credentials for operator review (fictional only)'):''):'')+
@@ -113,6 +115,7 @@ function enquire(id){
  pop(T('Consultation request','咨询申请'),form('matter/enquire',`<p>${T('Use fictional names only. Keep details general until engagement.','仅使用虚构姓名。委托前请勿提供详细资料。')}</p><input type="hidden" name="lawyer" value="${esc(id)}">`+input('subject',T('Brief issue','问题摘要'))+input('party',T('Other party for conflict check','对方姓名'))+input('when',T('Preferred meeting time (SGT)','希望会面时间'),'datetime-local'),T('Send enquiry','发送申请')))
 }
 function dashboard(){
+ if(preview)return samplePortal(route==='pro')
  if(!U)return wrap(`<h1>${route=='pro'?'Professional portal':titles()[4]}</h1><p>${route=='pro'?'Review enquiries, organise evidence and prepare drafts for lawyer approval. Applications require independent verification.':T('Sign in to follow your enquiries and active cases.','请登录以查看咨询与案件。')}</p><div class="row">${btn('login',T('Sign in','登录'),'','primary')}${btn('register',T('Create account','注册'))}</div>`)
  if(U.role=='pending')return wrap('<h1>Application pending</h1>Professional tools remain locked until operator review.')
  const pro=U.role!='client'
@@ -183,10 +186,32 @@ function render(){
  }
  if(anchor)document.getElementById('e'+anchor)?.scrollIntoView()
 }
+function samplePortal(pro){
+ const cards=pro?[
+   [T('Evidence timeline','证据时间线'),T('4 May · Employer message mentions Friday. Confirm the exact date against the agreement.','5月4日 · 雇主信息提及周五。请核对协议以确认日期。')],
+   [T('Missing documents','缺少文件'),T('Signed employment agreement and April payslip requested.','已要求提供签署的雇佣合同和四月工资单。')],
+   [T('Private draft','内部草稿'),T('Confirm the pay period before sharing a case update. Pending lawyer review.','分享进展前先确认工资期。待律师审阅。')]
+ ]:[
+   [T('Message from Clara Tan','来自 Clara Tan 的信息'),T('Please prepare your signed agreement and April payslip for our meeting.','请为会面准备已签署的合同和四月工资单。')],
+   [T('Your tasks','您的任务'),T('Gather payment records and confirm which Friday the message referred to.','整理付款记录，并确认信息中提到的是哪个周五。')]
+ ]
+ return wrap(`<span class="tag">${T('Read-only preview','只读预览')}</span><h1>${pro?T('Professional portal','专业门户'):titles()[4]}</h1>
+ <p>${T('Sign-in, private cases, messaging and uploads are unavailable in this preview. All details below are fictional.','预览版不提供登录、私人案件、消息或上传功能。以下资料均为虚构。')}</p>
+ <h2>${T('April salary enquiry','四月薪资咨询')}</h2><div class="grid">${cards.map(([title,body])=>`<div class="card"><h3>${title}</h3>${body}</div>`).join('')}</div>
+ ${link(pro?'cases':'pro',pro?T('View client example','查看客户示例'):T('View professional example','查看专业示例'),'btn primary')}`)
+}
 async function refresh(){
+ if(preview){
+   S={lawyers:[
+     {id:'1',name:'Clara Tan',category:'Advocate & Solicitor',demo:true,profile:'Harbour Legal • Employment, Civil, Business • English, Mandarin • Central • Video'},
+     {id:'2',name:'Daniel Lim',category:'Advocate & Solicitor',demo:true,profile:'Orchard Chambers • Family, Property, Immigration, Criminal • English, Malay • East • In person'}
+   ]}
+   return render()
+ }
  S=await (await fetch('/state')).json();U=S.me;render()
 }
 async function post(path,body){
+ if(preview)return
  try{
  let r=await fetch('/'+path,{method:'POST',headers:{'X-CSRF':S.csrf},body})
  if(!r.ok)throw Error(r.status==403?'Access denied or session expired. Refresh and sign in again.':'Check required fields, file format and size.')
