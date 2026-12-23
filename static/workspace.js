@@ -32,7 +32,7 @@ function stage(status){
  return `<ol class="stages">${phases.map((p,i)=>`<li class="${i<=phases.indexOf(status)?'reached':''}">${zh?['已咨询','已邀约','进行中','已结案'][i]:p}</li>`).join('')}</ol>`
 }
 function workspace(pro){
- const list=preview?[exampleMatter(pro)]:S.cases
+ const list=S.cases
  const base=preview&&pro?'pro':'cases'
  const labels={overview:T('Overview','概览'),matters:T('Matters','案件'),inbox:T('Inbox','收件箱'),tasks:T('Tasks','任务'),calendar:T('Calendar','日程'),files:T('Documents','文件')}
  if(pro)Object.assign(labels,{timeline:T('Timeline','时间线'),drafts:T('Drafts & AI','草稿与人工智能'),team:T('Team','团队'),plan:T('Firm plan','律所方案')})
@@ -45,11 +45,11 @@ function workspace(pro){
  const files=all.filter(({e})=>e.kind==='Record')
  const drafts=all.filter(({e})=>e.kind==='Draft')
  const empty=`<p class="muted">${T('Nothing here yet.','暂无记录。')}</p>`
- const place=(m,e)=>preview?btn('source',T('View example','查看示例'),e.id,'plain'):link('case/'+m.id+'/'+e.id,T('Open entry →','查看 →'))
+ const place=(m,e)=>link('case/'+m.id+'/'+e.id,T('Open entry →','查看 →'))
  const rows=items=>items.map(({m,e})=>`<div class="entry" data-search="${esc([m.subject,e.text,e.folder,e.kind].join(' '))}"><div><small>${esc(m.subject)} · ${esc(e.folder||e.kind)} · ${esc(e.by)}${e.assignee?' → '+esc(e.assignee):''}</small><strong>${esc(e.text.slice(0,150))}</strong><time>${esc((e.due||e.at).replace('T',' '))}${e.done?' ✓':''}</time></div>${place(m,e)}</div>`).join('')||empty
  const matters=list.map(m=>{
   const content=`<span class="badge">${esc(m.status)}</span> ${!preview&&localStorage[U.id+m.id]!=m.events.length?T('● New activity','● 新动态'):''}<h3>${esc(m.subject)}</h3><small>${esc(m.names)}</small>${stage(m.status)}`
-  return `<a class="card" href="#${preview?base+'/'+(pro?'timeline':'inbox'):'case/'+m.id}" data-search="${esc([m.names,m.subject,m.party,m.status].join(' '))}">${content}</a>`
+  return `<a class="card" href="#${'case/'+m.id}" data-search="${esc([m.names,m.subject,m.party,m.status].join(' '))}">${content}</a>`
  }).join('')||empty
  const metrics=[['matters',list.length],['tasks',todos.length],['calendar',agenda.length],['files',files.length]]
  const menu=Object.entries(labels).map(([k,v])=>link(base+'/'+k,v,tab===k?'chosen':'')).join('')
@@ -58,16 +58,17 @@ function workspace(pro){
  if(tab==='overview')content=`<div class="stats">${metrics.map(([k,num])=>link(base+'/'+k,`<strong>${num}</strong>${labels[k]} ↗`)).join('')}</div><h3>${T('Needs attention','需要处理')}</h3>${rows(todos.slice(0,3))}<h3>${labels.matters}</h3><div class="grid">${matters}</div>`
  if(tab==='matters')content=search('filter',T('Name, topic or status','姓名、主题或状态'))+`<div class="grid">${matters}</div>`
  if(['inbox','files','tasks','drafts'].includes(tab))content=search('filter',T('Filter entries','搜索记录'))+rows(({inbox:messages,files,tasks:todos,drafts})[tab])
- if(tab==='drafts')content+=`<p>${T('Open an active matter for drafting, comparison and optional local model tools.','进入进行中的案件起草文件、比较版本和使用可选的本地模型。')}</p>`+link(base+'/matters',labels.matters+' →')
+ if(tab==='drafts'&&!preview)content+=`<p>${T('Open an active matter for drafting, comparison and optional local model tools.','进入进行中的案件起草文件、比较版本和使用可选的本地模型。')}</p>`+link(base+'/matters',labels.matters+' →')
  if(tab==='calendar')content=calendarGrid(agenda)+`<p>${T('Singapore time · scheduled events and outstanding deadlines','新加坡时间 · 日程与待办截止日期')}</p>`+rows(agenda)
- if(tab==='timeline')content=list.map(m=>`<h3>${esc(m.subject)}</h3>${chronology(m,preview)}${preview?'':link('case/'+m.id,'Open matter →')}`).join('')||empty
+ if(tab==='timeline')content=list.map(m=>`<h3>${esc(m.subject)}</h3>${chronology(m,false)}${link('case/'+m.id,'Open matter →')}`).join('')||empty
+ if(preview&&['tasks','files','drafts','inbox','calendar'].includes(tab))content+=`<p>${link('case/'+list.find(m=>m.id.endsWith('-example')).id,T('Open the salary case to make changes →','打开工资案件进行修改 →'),'btn')}</p>`
  if(tab==='plan')content=`<div class="card"><span class="badge">${T('Proposed pricing · no charges','建议定价 · 不收费')}</span><h2>S$399 / ${T('month','月')}</h2>
  <p>${T('Up to five staff accounts and 20 new case timelines per month. Client access is free. Professional fees are separate.','最多五个员工账户，每月20条新案件时间线。客户免费使用。专业费用另计。')}</p>
  ${S.trial?`<p>Trial end date · ${esc(S.trial.until)}</p>`:''}
  <small>${T('No subscription will start automatically.','不会自动订阅。')}</small></div>`
  if(tab==='team')content=preview?'<p>Clara Tan · Lead<br>Kai Lee · Paralegal</p>':(S.team||[]).map(x=>`<p>${esc(x.name)} · ${esc(x.category)}</p>`).join('')||empty
- return wrap(`<div class="desk"><div class="side"><div class="bar"><b>${preview?'LawBridge':esc(U.name)}</b>${btn('fold','☰','','plain')}</div><div class="menu">${menu}${pro&&!preview?link('research','Research ↗'):''}${preview?link(pro?'cases':'pro',pro?T('Client view','客户视图'):T('Firm view','律师视图')):btn('profile',T('Settings','设置'),'','plain')}</div></div>
- <div class="work">${preview?`<p class="notice">${T('Interactive example · Fictional records only. Sign-in, private messages and uploads are unavailable here.','互动示例 · 仅供演示，无法登录、私信或上传。')}</p>`:''}
+ return wrap(`<div class="desk"><div class="side"><div class="bar"><b>${preview?'LawBridge':esc(U.name)}</b>${btn('fold','☰','','plain')}</div><div class="menu">${menu}${pro?link('research','Research ↗'):''}${preview?link(pro?'cases':'pro',pro?T('Client view','客户视图'):T('Firm view','律师视图')):btn('profile',T('Settings','设置'),'','plain')}</div></div>
+ <div class="work">${preview?practice.notice():''}
  <div class="bar"><h1>${title}</h1>${pro?'':link('lawyers',titles()[2],'btn primary')}</div>${content}</div></div>`)
 }
 function landingExtras(){

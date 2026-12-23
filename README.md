@@ -58,7 +58,9 @@ No live payments, subscriptions, government filing, external notifications, clou
 
 ## Workspace and optional integrations
 
-The static public site runs read-only examples and browser-side preparation tools. It uses local storage for preferences and guide bookmarks. Voice transcription depends on browser support and may send audio to the browser vendor after confirmation. No live AI or private services run on Pages.
+The static public site runs a browser-only practice workspace. Open a fictional enquiry, switch to the firm to offer terms, then switch back to the client to accept. Explore tasks, scheduling, text records, drafting, comparison, approval and timeline review. Both roles share one tab. These controls simulate the workflow and do not provide access control. Reloading clears case changes. Downloads remain on your device. Use fictional information only.
+
+The preview uses local storage for preferences and guide bookmarks. Voice transcription depends on browser support and may send audio to the browser vendor after confirmation. No live AI or private services run on Pages.
 
 Use fictional records exclusively. The functional server supplies case-specific calendar, timeline, files, team tasks and dashboard data. The newest session replaces prior sign-ins. Activity shows the latest eight successful account events and browser identifiers. Hosted staff and lawyers must enrol TOTP before opening matters. Operator approval remains manual. Trial dates are administrative records only. They do not enforce quotas, collect fees or trigger renewals.
 

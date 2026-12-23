@@ -2,7 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).parent
-assets = {'/': 'index.html', **{'/static/'+n:'static/'+n for n in ('site.js','experience.js','workspace.js','style.css','lawbridge.jpg')}}
+assets = {'/': 'index.html', **{'/static/'+n:'static/'+n for n in ('site.js','experience.js','workspace.js','practice.js','style.css','lawbridge.jpg')}}
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='msedge')
     tab=browser.new_page()
@@ -32,10 +32,46 @@ with sync_playwright() as p:
     tab.locator('[data-do=source]').first.click()
     tab.wait_for_selector('dialog[open]')
     tab.keyboard.press('Escape')
+    tab.click('nav a[href="#lawyers"]')
+    tab.locator('[data-do=enquire]').first.click()
+    tab.fill('[name=subject]','Example dispute')
+    tab.fill('[name=party]','Example Company')
+    tab.fill('[name=when]','2027-01-02T09:00')
+    tab.click('dialog form button')
+    tab.wait_for_selector('aside')
+    tab.click('.notice a')
+    tab.fill('[name=check]','For internal use')
+    tab.fill('[data-path="matter/offer"] textarea','Example terms')
+    tab.click('[data-path="matter/offer"] button')
+    tab.click('.notice a')
+    tab.click('[data-path="matter/accept"] button')
+    assert 'For internal use' not in tab.inner_text('main')
+    tab.locator('summary',has_text='Add a local').click()
+    tab.set_input_files('[type=file]',dict(name='sample.txt',mimeType='text/plain',buffer=b'Example invoice'))
+    tab.click('[data-path="matter/upload"] button')
+    tab.wait_for_selector('[data-do=record]')
+    tab.click('.notice a')
+    tab.click('[data-do=record]')
+    assert 'Example invoice' in tab.inner_text('dialog')
+    tab.keyboard.press('Escape')
+    tab.locator('summary',has_text='Drafting').click()
+    tab.click('[data-do=outline]')
+    tab.get_by_text('Save draft',exact=True).click()
+    tab.get_by_text('Review for release',exact=True).click()
+    tab.fill('[data-path="matter/approve"] textarea','Example approved update')
+    tab.click('[data-path="matter/approve"] button')
+    tab.click('.notice a')
+    tab.wait_for_selector('[data-path="matter/message"]')
+    assert 'Example approved update' in tab.inner_text('main')
+    assert 'Private working draft' not in tab.inner_text('main')
+    tab.reload()
+    tab.wait_for_selector('.desk')
+    assert 'Example dispute' not in tab.inner_text('main')
     for width in (320,375,768,1360):
         tab.set_viewport_size(dict(width=width,height=840))
         for page in ['guides/saved','templates','lawyers','cases','pro','pro/inbox','pro/files',
-                     'pro/tasks','pro/calendar','pro/drafts','pro/team','pro/plan','pro/timeline','home']:
+                     'pro/tasks','pro/calendar','pro/drafts','pro/team','pro/plan','pro/timeline',
+                     'case/client-example','case/firm-example','research','home']:
             tab.goto('https://pages.test/#'+page)
             tab.wait_for_function('r=>route===r.split("/")[0] && mid===r.split("/")[1]',arg=page)
             if page=='pro/calendar':

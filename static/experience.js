@@ -40,8 +40,8 @@ function extraClick(a,v,b){
   if(e)pop(esc(e.kind),`<small>${T('Fictional example','虚构示例')} · ${e.at}</small><h3>${esc(e.text)}</h3><p>${esc(e.excerpt||e.by)}</p>`)
  }
  if(a==='agenda'){
-  const items=preview?[exampleMatter(route==='pro')]:S.cases
-  pop(esc(v)+' · SGT',items.filter(m=>m.status==='Active').flatMap(m=>m.events.filter(e=>!e.done&&['Appointment','Task','Deadline','File request'].includes(e.kind)&&e.due?.startsWith(v)).map(e=>`<p>${esc(e.due.slice(11))} · ${esc(e.text)}<br>${preview?esc(m.subject):link('case/'+m.id+'/'+e.id,esc(m.subject))}</p>`)).join(''))
+  const items=S.cases
+  pop(esc(v)+' · SGT',items.filter(m=>m.status==='Active').flatMap(m=>m.events.filter(e=>!e.done&&['Appointment','Task','Deadline','File request'].includes(e.kind)&&e.due?.startsWith(v)).map(e=>`<p>${esc(e.due.slice(11))} · ${esc(e.text)}<br>${link('case/'+m.id+'/'+e.id,esc(m.subject))}</p>`)).join(''))
  }
  if(a==='fold')$('.menu').toggleAttribute('hidden')
  if(a==='night'||a==='larger'){localStorage[a]=localStorage[a]!=='true';preferences()}
