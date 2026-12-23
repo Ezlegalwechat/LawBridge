@@ -4,21 +4,23 @@ Compared with the proposal sections 5, 6, 10 and 11 and pitch deck slides 4–6,
 
 | Requirement | Available locally | Outstanding |
 |---|---|---|
-| Public assistant | English and Chinese keyword routing to topic guides | Free-form grounded answers, terminology explanations and evaluation |
+| Public assistant | Bilingual follow-up matching, optional voice input and local model routing, meeting summaries | Free-form grounded answers, terminology explanations and evaluation |
 | Legal hub and procedures | Nine preparation guides across seven categories, official links and checklists | Procedure-specific detail, Community Justice Centre guide, content review schedule and full interface translation |
 | Directory | Search, practice, languages, location, meeting filters and pilot profiles | Independent current status verification and registry integration |
 | Consultation | Request, schedule preference, conflict record, acceptance, messages, appointments | Full firm-wide conflict workflow and calendar integration |
 | Templates | Editable and downloadable worksheets plus preparation lists | Lawyer-reviewed document library |
 | Private case | Files, tasks, updates, activity indicators, in-app reminders | Push or email delivery, live syncing |
-| Professional verification | Pending applications, local operator review, separate credentials, role and firm checks | Managed identity, supporting-document verification, revocation and regular rechecks |
+| Professional verification | Hosted professional MFA, pending applications, admin dashboard, suspension and operator review, separate credentials, role and firm checks | Managed identity, supporting-document verification, regular rechecks |
 | Evidence | Folders, exact duplicates, excerpts, PDF/TXT page search, date patterns and source-linked timeline | OCR, near duplicates, reliable entity and missing-month detection, full indexing |
 | Drafting | Editable outlines, line differences, checked events, lawyer release | Legal-quality evaluation, citation validation and version management |
 | AI | Optional local professional inference connector with mocked tests | No model installed or evaluated. No automated legal research or autonomous advice |
 | Research | External judgment and statute links, pasted text comparison | Licensed search corpus and verified cited answers |
-| Case and client management | Case list, assignment, client history, internal notes, tasks, dates and closure | Full calendar, account editing, structured assignees, client relationship management and exports |
-| Commercial and infrastructure | Local database and encrypted blobs | Payments, subscriptions, managed hosting, cloud storage and integrations |
+| Case and client management | Role-specific dashboards, calendar, staff assignment, client history, internal notes, tasks, dates and closure | External calendar sync, account editing, client relationship management and exports |
+| Commercial and infrastructure | Proposed firm pricing, admin trial register, aggregate counts, encrypted records, optional encrypted snapshot command | Payments, subscriptions, managed hosting, cloud storage and integrations |
 
 ## Verification
+
+Additional checks cover multilingual guidance, downloads preparation, portal examples, hosted MFA, email code handling, password reset, operator enrolment and backup restoration. External SMTP, scanning and model connections require live configuration and independent validation.
 
 Run runtime\python.exe preview.py and runtime\python.exe test_portals.py. Tests use isolated temporary databases. Edge layout checks cover widths 320, 375, 390, 768, 820, 1024 and 1360 CSS pixels. Browser flows exercise sign-in, draft release, enquiry creation and active case access. Physical devices, Safari, Firefox, assistive technology, sustained load and independent penetration testing remain unverified.
 

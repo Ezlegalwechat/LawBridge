@@ -69,20 +69,23 @@ function home(){
  return `<section class="hero wrap">${landscape()}<div class="intro"><div class="tag">${T('Singapore legal assistant','新加坡法律助手')}</div>
  <h1>${T('Legal help, in<br><em>plain language.</em>','法律问题，<br><em>简单说清。</em>')}</h1>
  <p>${T('Ask a question in English or Chinese, explore official guides, or connect with a lawyer.','用中文或英文提问，查看官方指南，或联系律师。')}</p>
- <form class="ask" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="Question" required placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button class="primary" aria-label="Ask">${icon('arrow')}</button></form>
+ <form class="ask" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="Question" required maxlength="400" placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button type="button" aria-label="Voice input" class="plain voice" data-do="voice"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button class="primary" aria-label="Ask">${icon('arrow')}</button></form>
  <div class="row chips"><small>${T('Try','试试')}</small>${[T('Unpaid salary','拖欠工资'),T('Tenancy deposit','租房押金'),T('Small claims','小额索偿')].map(q=>btn('ask',q,q)).join('')}</div></div></section>`+
- wrap(`<h2>${T('Explore LawBridge','探索 LawBridge')}</h2><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">↗</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Understand your next steps','了解下一步'),T('Search by area and language','按领域和语言搜索'),T('Prepare for a consultation','为咨询做准备'),T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div>`)
+ wrap(`<h2>${T('Explore LawBridge','探索 LawBridge')}</h2><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">↗</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Understand your next steps','了解下一步'),T('Search by area and language','按领域和语言搜索'),T('Prepare for a consultation','为咨询做准备'),T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div>`)+landingExtras()
 }
 function guide(i){
  const a=guides[i],l=zh?1:0
  return `<div class="card"><span class="badge">${a[l]}</span><h3>${a[3+l]}</h3>
  <ol><li>${T('Write down what happened in date order.','按日期记录事情经过。')}</li><li>${T('Collect the records below for your meeting.','准备以下资料。')}</li><li>${T('Check eligibility, deadlines and submission steps directly with','请向以下机构确认资格、期限与提交步骤：')} <a href="${a[5]}" target="_blank" rel="noopener">${a[6]} ↗</a></li></ol>
- ${a[7+l].split('|').map(x=>check('item',x)).join('')}${link('lawyers/'+i,T('Find a lawyer →','寻找律师 →'))}</div>`
+ ${a[7+l].split('|').map(x=>check('item',x)).join('')}${guideTools(i)}${link('lawyers/'+i,T('Find a lawyer →','寻找律师 →'))}</div>`
 }
 function ask(q){
- let scores=guides.map((a,i)=>[i,a[2].split(' ').filter(w=>q.toLowerCase().includes(w)).length]).sort((a,b)=>b[1]-a[1])
+ let scores=guides.map((a,i)=>[i,a[2].split(' ').reduce((n,w)=>{
+  const pos=q.toLowerCase().indexOf(w)
+  return n+(pos<0?0:1/(pos+1))
+ },0)]).sort((a,b)=>b[1]-a[1])
  if(/[\u4e00-\u9fff]/.test(q))zh=true
- pop(T('Suggested guide','推荐指南'),`<p>${esc(q)}</p><small>${T('Keyword match · General information only. Ask a lawyer about your circumstances.','关键词匹配，仅供参考。请向律师咨询个人情况。')}</small>${scores[0][1]?guide(scores[0][0]):link('guides',T('No clear match. Browse all guides →','未找到匹配。查看全部指南 →'))}`)
+ pop(T('Suggested guide','推荐指南'),`<p>${esc(q)}</p><small>${T('Keyword match · General information only. Ask a lawyer about your circumstances.','关键词匹配，仅供参考。请向律师咨询个人情况。')}</small>${scores[0][1]?guide(scores[0][0]):link('guides',T('No clear match. Browse all guides →','未找到匹配。查看全部指南 →'))}${followUp(q,scores)}`)
 }
 function library(){
  const templates=route=='templates'
@@ -91,23 +94,23 @@ function library(){
  'Parties / 双方：\nPurpose / 目的：\nConfidential information / 保密范围：\nExceptions / 例外：\nPermitted use / 允许用途：\nDuration / 期限：',
  'To / 收件人：\nAgreement / 协议：\nWhat happened / 经过：\nAmount and basis / 金额和依据：\nRequested response / 期望回复：',
  'Key dates / 关键日期：\nPeople / 涉及人员：\nDocuments / 文件：\nQuestions / 问题：'][i])+btn('save',T('Save text','保存文本')))).join(''):''}
- ${search('filter',T('Search topics','搜索主题'))}<div class="grid">${guides.map((a,i)=>`<div data-search="${a.join(' ')}">${guide(i)}</div>`).join('')}</div>`)
+ <div class="row">${search('filter',T('Search topics','搜索主题'))}${link(mid==='saved'?'guides':'guides/saved',mid==='saved'?T('All guides','全部指南'):T('Saved guides','收藏指南'))}</div><div class="grid">${guides.map((a,i)=>mid==='saved'&&!localStorage['guide-'+i]?'':`<div data-search="${a.join(' ')}">${guide(i)}</div>`).join('')||T('Save a guide to see it here.','收藏指南即可在此查看。')}</div>`)
 }
 function directory(){
  return wrap(`<h1>${titles()[2]}</h1><p>${T('Pilot directory · Fictional profiles for practice enquiries.','试用目录 · 虚构档案仅供测试。')}</p>
  <div class="row">${search('filter',T('Name, firm or qualification','姓名、机构或资历'))}${[['Practice',...new Set(guides.map(a=>a[0]))],['Language','English','Mandarin','Malay'],['Location','Central','East'],['Meeting','Video','In person']].map(a=>select(a[0],a)).join('')}</div>
- <div class="grid">${S.lawyers.map(l=>`<div class="card" data-search="${esc([l.name,l.profile,l.category].join(' '))}"><span class="tile">${esc(l.name[0])}</span><h2>${esc(l.name)}</h2><small>${esc(l.category)} · ${l.demo?'Fictional':'Operator reviewed'}</small><p>${esc(l.profile)}</p>${preview?link('cases',T('Preview client portal','预览客户门户'),'btn') : btn('enquire',T('Request consultation','申请咨询'),l.id,'primary')}</div>`).join('')}</div><p id="empty" hidden>No matches. Try fewer filters.</p>`)
+ <div class="grid">${S.lawyers.map(l=>`<div class="card" data-search="${esc([l.name,l.profile,l.category].join(' '))}"><span class="tile">${esc(l.name[0])}</span><h2>${esc(l.name)}</h2><small>${esc(l.category)} · ${l.demo?'Fictional':'Operator reviewed'}</small><p>${esc(l.profile)}</p><p><small>${T('Consultation fee · Confirm directly with the firm','咨询费用 · 请向律所确认')}</small></p>${preview?link('cases',T('Preview client portal','预览客户门户'),'btn') : btn('enquire',T('Request consultation','申请咨询'),l.id,'primary')}</div>`).join('')}</div><p id="empty" hidden>No matches. Try fewer filters.</p>`)
 }
 function auth(register=false,pro=route=='pro'){
  if(preview)return
  pop(register?(pro?'Professional application':T('Create an account','注册')):T('Sign in','登录'),form('account/'+(register?'register':'login'),
  `<input type="hidden" name="type" value="${pro?'professional':'client'}">`+
  (register?input('name',T('Name','姓名'))+(pro?select('category',['Advocate & Solicitor','In-house Counsel','Paralegal','Legal Executive','Legal Secretary','Organisation','Other'])+input('listing','Public directory listing (firm, areas, languages, location)')+input('profile','Private credentials for operator review (fictional only)'):''):'')+
- input('email',T('Email','邮箱'),'email')+input('password',T('Password · 12+ characters','密码 · 至少12位'),'password')+(register?'':input('otp',T('Authenticator code if enabled','验证码（如已启用）'),'text','',false)),register?T('Register','注册'):T('Sign in','登录'))+
- btn(register?'login':'register',register?T('Already registered? Sign in','已有账户？登录'):T('Create account','注册'),'','plain'))
+ input('email',T('Email','邮箱'),'email')+input('password',T('Password · 12+ characters','密码 · 至少12位'),'password')+(register?(S.mail?codeFields('register'):''):input('otp',T('Authenticator code if enabled','验证码（如已启用）'),'text','',false)),register?T('Register','注册'):T('Sign in','登录'))+
+ (!register&&S.mail?btn('recover','Forgot password?','','plain'):'')+btn(register?'login':'register',register?T('Already registered? Sign in','已有账户？登录'):T('Create account','注册'),'','plain'))
 }
 function profile(){
- pop(esc(U.name),`<p>${esc(U.email)} · ${esc(U.role)}</p>${U.mfa?'Two-factor authentication enabled':btn('setup','Enable two-factor authentication')} ${btn('logout',T('Sign out','退出'))}`)
+ pop(esc(U.name),`<p>${esc(U.email)} · ${esc(U.role)}</p>${U.mfa?'Two-factor authentication enabled':btn('setup','Enable two-factor authentication')} ${btn('logout',T('Sign out','退出'))}<p>${U.verified?'Email verified':S.mail?btn('verify-email','Verify email'):'Email verification not configured'}</p>${details('Recent sign-ins · SGT', '<small>Only the latest session stays signed in.</small>'+U.activity.map(x=>`<p>${esc(x.at)} · ${esc(x.event)}<br><small>${esc(x.device)}</small></p>`).join(''))}`)
 }
 function enquire(id){
  if(!U){sessionStorage.lawyer=id;return auth()}
@@ -115,15 +118,13 @@ function enquire(id){
  pop(T('Consultation request','咨询申请'),form('matter/enquire',`<p>${T('Use fictional names only. Keep details general until engagement.','仅使用虚构姓名。委托前请勿提供详细资料。')}</p><input type="hidden" name="lawyer" value="${esc(id)}">`+input('subject',T('Brief issue','问题摘要'))+input('party',T('Other party for conflict check','对方姓名'))+input('when',T('Preferred meeting time (SGT)','希望会面时间'),'datetime-local'),T('Send enquiry','发送申请')))
 }
 function dashboard(){
- if(preview)return samplePortal(route==='pro')
+ if(preview)return workspace(route==='pro')
  if(!U)return wrap(`<h1>${route=='pro'?'Professional portal':titles()[4]}</h1><p>${route=='pro'?'Review enquiries, organise evidence and prepare drafts for lawyer approval. Applications require independent verification.':T('Sign in to follow your enquiries and active cases.','请登录以查看咨询与案件。')}</p><div class="row">${btn('login',T('Sign in','登录'),'','primary')}${btn('register',T('Create account','注册'))}</div>`)
+ if(U.locked)return wrap('<h1>Secure your workspace</h1><p>Professional access requires an authenticator code. Enrol your device to continue.</p>'+btn('setup','Set up authenticator','','primary'))
+ if(U.role==='admin')return management()
  if(U.role=='pending')return wrap('<h1>Application pending</h1>Professional tools remain locked until operator review.')
- const pro=U.role!='client'
- let calendar=S.cases.flatMap(m=>m.status=='Active'?m.events.filter(e=>e.due&&!e.done&&['Deadline','Appointment','Task','File request'].includes(e.kind)).map(e=>({...e,m})):[]).sort((a,b)=>a.due.localeCompare(b.due))
- return wrap(`<div class="bar"><h1>${pro?'Professional workspace':titles()[4]}</h1>${pro?link('research','Legal research ↗','btn'):link('lawyers',titles()[2],'btn primary')}</div>
- <p>${esc(U.name)} · ${esc(U.category)}</p>
- ${calendar.length?details('Calendar & reminders · '+calendar.length,calendar.map(e=>`<p class="${Date.parse(e.due+'+08:00')<Date.now()?'warn':''}">${esc(e.due)} SGT · ${link('case/'+e.m.id,esc(e.kind+' · '+e.text))}</p>`).join('')):''}
- ${search('filter','Search cases or status')}<div class="grid">${S.cases.map(m=>`<a class="card" href="#case/${m.id}" data-search="${esc([m.names,m.subject,m.party,m.status].join(' '))}"><span class="badge">${m.status}</span> ${localStorage[U.id+m.id]!=m.events.length?'● New activity':''}<h3>${esc(m.subject)}</h3>${esc(m.names)}<br><small>${esc(m.events.at(-1)?.kind)} · ${m.events.at(-1)?.at}</small></a>`).join('')||T('No enquiries yet.','尚无咨询。')}</div>`)
+ return workspace(U.role!='client')
+
 }
 
 const research=()=>`<p>Check original texts and citation rights. These links do not constitute an exhaustive search.</p><div class="row"><a href="https://www.elitigation.sg/gd/" target="_blank" rel="noopener">Singapore judgments ↗</a><a href="https://sso.agc.gov.sg/" target="_blank" rel="noopener">Singapore Statutes Online ↗</a></div>
@@ -133,8 +134,8 @@ const filelink=(e,i=0)=>`<a href="/file/${M.id}/${e.file}#page=${i+1}">${esc(e.t
 const sources=()=>M.events.flatMap(e=>e.file?Array.from({length:Math.max(e.pages.length,1)},(_,i)=>[e.id+' p.'+(i+1),e.text+' p.'+(i+1)]):e.kind=='Message'?[[e.id,'Message · '+e.text.slice(0,55)]]:[])
 function tools(lawyer){
  const kinds=lawyer?['Task','File request','Appointment','Deadline','Note']:['Note','Task','Deadline','Appointment']
- return details('Tasks, notes & calendar',form('matter/entry',select('kind',kinds)+area('Details and assignee')+input('due','Date (required for deadlines and meetings, SGT)','datetime-local','',false)+(lawyer?check('share','Share task, request or appointment with client'):''),'Add entry'))+
- details('Local AI review',S.ai?form('assist',select('task',['Evidence review','Translate','Draft','Counterarguments','Compare judgments','Edit'])+area('Question or excerpt')+'<p>Includes partial matter records in the local model request. Check every output.</p>','Prepare suggestion')+'<div class="pre" id="suggestion"></div>':'No local model configured. Search, comparison and draft outlines work offline.')+
+ return details('Tasks, notes & calendar',form('matter/entry',select('kind',kinds)+area('Details')+`<label>Assign internal task<select name="owner"><option value="">Unassigned</option>${M.members.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></label><small>Shared tasks are assigned to the client.</small>`+input('due','Date (required for deadlines and meetings, SGT)','datetime-local','',false)+(lawyer?check('share','Share task, request or appointment with client'):''),'Add entry'))+
+ details('Local AI review',S.ai?form('assist',select('task',['Evidence review','Translate','Plain language','Draft','Counterarguments','Compare judgments','Edit'])+area('Question or excerpt')+'<p>Includes partial matter records in the local model request. Check every output.</p>','Prepare suggestion')+'<div class="pre" id="suggestion"></div>':'No local model configured. Search, comparison and draft outlines work offline.')+
  details('Evidence timeline',form('matter/entry',`<input type="hidden" name="kind" value="Timeline"><select name="ref" required><option value="">Choose original record</option>${sources().map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('')}</select>`+input('due','Proposed date & time · leave blank if unclear','datetime-local','',false)+area('Event, translation or uncertainty'),'Save unresolved event')+
  M.events.filter(e=>e.kind=='Timeline').sort((a,b)=>a.due.localeCompare(b.due)).map(e=>`<p>${esc(e.due||'Undated')} · ${esc(e.text)} · ${e.done?'Verified':'Unresolved'}</p>`).join(''))+
  details('Search & compare evidence',search('evidence','Search words across pages')+'<div id="results"></div>'+[0,1].map(i=>`<label>Version ${i+1}<select class="version"><option value="">Choose file</option>${records().map(e=>`<option value="${e.id}">${esc(e.text)}</option>`).join('')}</select></label>`).join('')+btn('compare','Compare lines')+'<div id="diff"></div>')+
@@ -146,7 +147,7 @@ function eventCard(e,pro,lawyer,active){
  let content=`<div class="pre">${esc(e.text)}</div>`
  if(e.text=='老板说周五发工资，但我还没收到。')content+='<small>Sample translation · My employer said Friday, but I still have not been paid. Which Friday remains unclear.</small>'
  if(e.file){
- const duplicate=records().some(f=>f.digest==e.digest&&f.id!=e.id)
+ const duplicate=pro&&records().some(f=>f.digest==e.digest&&f.id!=e.id)
  content=filelink(e)+(duplicate?' · Duplicate content':'')
  if(pro){
  const s=e.pages.join('\n')
@@ -154,6 +155,8 @@ function eventCard(e,pro,lawyer,active){
  content+=`<p>${esc(e.folder)} · ${e.pages.length} indexed pages</p><small>${esc(s.slice(0,260))}<br>Possible dates · ${esc(dates?.slice(0,10).join(', ')||'None detected')}</small>`+(active?details('Change folder',form('matter/folder',input('folder','Folder','text',e.folder),'Move',e.id)):'')
  }}
  if(e.kind=='Timeline')content+=`<p>${e.done?'Verified':'Unresolved'} · <a href="#case/${M.id}/${e.ref.split(' ')[0]}">${esc(sources().find(x=>x[0]==e.ref)?.[1])}</a></p>`+(lawyer&&active&&e.due?form('matter/verify','',e.done?'Mark unresolved':'Verify date',e.id):'')
+ if(e.assignee)content+=`<p>Assigned to ${esc(e.assignee)}</p>`
+ if(e.kind==='Timeline'&&lawyer&&active)content+=details('Correct timeline entry',form('matter/correct',input('due','Date and time · SGT','datetime-local',e.due,false)+area('Event',e.text),'Save for re-verification',e.id))
  if(e.kind=='Draft'&&lawyer&&active&&!e.done)content+=details('Review for release',form('matter/approve',area('Check every source and remove private material before approval.',e.text),'Approve & share with client',e.id))
  if(['Deadline','Task','File request'].includes(e.kind)&&active)content+=form('matter/done','',e.done?'Reopen':'Mark complete',e.id)
  return `<div class="card" id="e${e.id}"><div class="bar"><b>${e.kind} ${e.done?'✓':''}</b><span class="badge">${e.private?'Firm only':'Shared'}</span></div><small>${esc(e.by)} · ${e.at}</small>${e.due?`<p>${esc(e.due)} SGT</p>`:''}${content}</div>`
@@ -168,9 +171,9 @@ function casePage(){
  }
  if(!pro&&M.status=='Offered')actions=form('matter/accept','<p>Review the engagement terms in the activity feed first.</p>','Accept terms & open case')
  if((!pro||lawyer)&&['Active','Offered','Enquiry'].includes(M.status))actions+=form('matter/message',area(active?T('Message','信息'):'Scheduling only · no confidential details'),T('Send message','发送信息'))
- if(active)actions+=details(T('Upload a record','上传文件'),form('matter/upload','<small>Fictional TXT, PDF, JPG or PNG · 5 MB max. First 30 PDF pages indexed.</small>'+input('file','File','file')+(lawyer?check('share','Reviewed for release to client'):''),'Upload'))+(pro?tools(lawyer):'')
+ if(active)actions+=details(T('Upload a record','上传文件'),form('matter/upload','<small>Fictional TXT, PDF, JPG or PNG · 5 MB max. First 30 PDF pages indexed.</small>'+`<div class="drop"><label>${T('Drop a file here or browse','拖放文件或选择文件')}<input type="file" name="file" required accept=".txt,.pdf,.jpg,.jpeg,.png"></label><small>${T('Choose Camera on supported phones to photograph a page.','在支持的手机上选择相机拍摄文件。')}</small></div>`+(lawyer?check('share','Reviewed for release to client'):''),'Upload'))+(pro?tools(lawyer):'')
  return wrap(`${link('cases','← '+titles()[4])}<h1>${esc(M.subject)}</h1><p><span class="badge">${M.status}</span> ${esc(M.names)} · Other party · ${esc(M.party)} · Requested · ${esc(M.when)}</p>
- <div class="columns"><div class="stack"><div class="bar"><h2>${T('Activity','案件动态')}</h2>${search('filter','Filter activity')}</div>${M.events.slice().reverse().map(e=>eventCard(e,pro,lawyer,active)).join('')}</div><aside class="stack">${actions}</aside></div>`)
+ ${stage(M.status)}${pro?chronology(M):''}<div class="columns"><div class="stack"><div class="bar"><h2>${T('Activity','案件动态')}</h2>${search('filter','Filter activity')}</div>${M.events.slice().reverse().map(e=>eventCard(e,pro,lawyer,active)).join('')}</div><aside class="stack">${actions}</aside></div>`)
 }
 function render(){
  let anchor
@@ -180,25 +183,15 @@ function render(){
  document.documentElement.lang=zh?'zh-Hans':'en'
  document.body.classList.toggle("professional",route==="pro"||!!(U&&U.role!=="client"&&["cases","case","research"].includes(route)))
  header()
+ siteFooter()
  main.innerHTML=route=='home'?home():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&U&&['lawyer','staff'].includes(U.role)?wrap('<h1>Legal research</h1>'+research()):dashboard()
  if(route=='lawyers'&&guides[mid]?.[0]&&/^\d+$/.test(mid)){
  $('select').value=guides[mid][0];filter()
  }
- if(anchor)document.getElementById('e'+anchor)?.scrollIntoView()
-}
-function samplePortal(pro){
- const cards=pro?[
-   [T('Evidence timeline','证据时间线'),T('4 May · Employer message mentions Friday. Confirm the exact date against the agreement.','5月4日 · 雇主信息提及周五。请核对协议以确认日期。')],
-   [T('Missing documents','缺少文件'),T('Signed employment agreement and April payslip requested.','已要求提供签署的雇佣合同和四月工资单。')],
-   [T('Private draft','内部草稿'),T('Confirm the pay period before sharing a case update. Pending lawyer review.','分享进展前先确认工资期。待律师审阅。')]
- ]:[
-   [T('Message from Clara Tan','来自 Clara Tan 的信息'),T('Please prepare your signed agreement and April payslip for our meeting.','请为会面准备已签署的合同和四月工资单。')],
-   [T('Your tasks','您的任务'),T('Gather payment records and confirm which Friday the message referred to.','整理付款记录，并确认信息中提到的是哪个周五。')]
- ]
- return wrap(`<span class="tag">${T('Read-only preview','只读预览')}</span><h1>${pro?T('Professional portal','专业门户'):titles()[4]}</h1>
- <p>${T('Sign-in, private cases, messaging and uploads are unavailable in this preview. All details below are fictional.','预览版不提供登录、私人案件、消息或上传功能。以下资料均为虚构。')}</p>
- <h2>${T('April salary enquiry','四月薪资咨询')}</h2><div class="grid">${cards.map(([title,body])=>`<div class="card"><h3>${title}</h3>${body}</div>`).join('')}</div>
- ${link(pro?'cases':'pro',pro?T('View client example','查看客户示例'):T('View professional example','查看专业示例'),'btn primary')}`)
+ if(anchor){
+  const target=document.getElementById('e'+anchor)
+  if(target){target.classList.add('spotlight');target.scrollIntoView({block:'center'})}
+ }
 }
 async function refresh(){
  if(preview){
@@ -217,6 +210,9 @@ async function post(path,body){
  if(!r.ok)throw Error(r.status==403?'Access denied or session expired. Refresh and sign in again.':'Check required fields, file format and size.')
  let d=await r.json()
  if(d.error)throw Error(d.error)
+ if(d.sent)return alert('Check your email for a code. It expires in ten minutes.')
+ if(d.reset)return auth()
+ if(path==='guide-match')return pop(T('Suggested guide · check the source','推荐指南 · 请核实来源'),d.guide===null?link('guides',titles()[1]):guide(d.guide))
  if(path=='assist'){
    if(M?.id===body.get('mid')&&$('#suggestion'))$('#suggestion').textContent='Unverified · internal only\n'+d.suggestion
    return
@@ -235,6 +231,7 @@ async function post(path,body){
 document.onsubmit=e=>{
  e.preventDefault()
  let f=e.target,b=new FormData(f),path=f.dataset.path
+ if(path==='followup')return ask((b.get('q')+' '+b.get('previous')).slice(0,700))
  if(path=='ask')return ask(b.get('q'))
  if(M)b.set('mid',M.id)
  f.querySelector('button:last-child').disabled=true
@@ -244,18 +241,22 @@ document.onclick=e=>{
  let b=e.target.closest('[data-do]')
  if(!b)return
  let {do:a,value:v}=b.dataset
+ extraClick(a,v,b)
+ accountTools(a,v,b)
  if(a=='lang'){zh=!zh;localStorage.lang=zh?'zh':'en';render()}
+ if(a=='model-guide'){
+  let data=new FormData()
+  data.set('question',v)
+  b.disabled=true
+  post('guide-match',data).finally(()=>b.disabled=false)
+ }
  if(a=='ask')ask(v)
  if(a=='dismiss')dialog.close()
  if(a=='login'||a=='register')auth(a=='register')
  if(a=='profile')profile()
  if(a=='logout'||a=='setup')post('account/'+a)
  if(a=='enquire')enquire(v)
- if(a=='save'){
- let link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([b.parentNode.querySelector('textarea').value],{type:'text/plain'}))
- link.download='meeting-notes.txt';link.click();URL.revokeObjectURL(link.href)
- }
+ if(a==='save')saveNotes(b.parentNode.querySelector('textarea').value,'meeting-notes')
  if(a=='compare'){
  let texts=M?[...document.querySelectorAll('.version')].map(x=>records().find(e=>e.id==x.value)?.pages.join('\n')||''):[...document.querySelectorAll('textarea')].map(x=>x.value)
  let [one,two]=texts.map(s=>new Set(s.split('\n').map(x=>x.trim()).filter(Boolean)))

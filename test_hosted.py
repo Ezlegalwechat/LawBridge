@@ -35,6 +35,12 @@ with tempfile.TemporaryDirectory() as temp:
                    text=True,check=True,capture_output=True)
     assert 'me' not in state(pro)
     post(pro,'account/login',email='lead@example.test',password=password)
+    import pyotp
+    assert state(pro)['me']['locked']
+    assert pro.post('/matter/entry',base_url=base,headers={'X-CSRF':state(pro)['csrf']}).status_code==403
+    key=post(pro,'account/setup')['secret']
+    post(pro,'account/enable',email='lead@example.test',password=password,otp=pyotp.TOTP(key).now())
+    assert not state(pro)['me']['locked']
     post(client,'account/register',type='client',name='Fictional Client',
          email='client@example.test',password=password)
     lead=state(client)['lawyers'][0]

@@ -40,8 +40,16 @@ for client in [b,s,y,app.test_client()]:
 assert a.get(url).data==b'Example invoice'
 act(a,'team',member='3')
 assert s.get(url).status_code==200
+act(a,'entry',kind='Task',owner='3',text='Check the invoice')
+assert events(s)[-1]['assignee']=='Kai Lee'
+act(a,'entry',403,kind='Task',owner='2',text='Wrong firm')
+assert all('pages' not in e and 'digest' not in e for e in events(x))
 from unittest.mock import patch
 os.environ['LB_MODEL']='test'
+with patch('app.generate',return_value='0'):
+    assert post(x,'guide-match',question='pay')['guide']==0
+with patch('app.generate',return_value='unsupported output'):
+    assert post(x,'guide-match',question='pay')['guide'] is None
 with patch('app.generate',return_value='unverified sample') as model:
     for blocked in (x,y,b):
         post(blocked,'assist',403,mid=mid,task='Evidence review',text='dates')
@@ -63,6 +71,11 @@ act(a,'entry',400,kind='Timeline',ref='missing',text='May')
 act(a,'entry',kind='Timeline',ref=next(e['id'] for e in events(x) if e.get('file'))+' p.1',text='Check May',due='2026-05-01T12:00')
 act(a,'verify',eid=events(a)[-1]['id'])
 assert events(a)[-1]['done']
+entry=events(a)[-1]['id']
+act(x,'correct',403,eid=entry,text='Edit')
+act(a,'correct',eid=entry,text='Corrected date',due='2026-05-02T12:00')
+assert not events(a)[-2]['done'] and events(a)[-1]['kind']=='Timeline revision'
+assert all(e['kind']!='Timeline revision' for e in events(x))
 act(a,'close')
 act(x,'message',403,text='closed')
 secret=post(y,'account/setup')['secret']
