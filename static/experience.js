@@ -4,8 +4,13 @@ function preferences(){
 }
 function siteFooter(){
  preferences()
- $('footer').innerHTML=`<div class="bar"><b>LawBridge Singapore</b><div class="row">${btn('night',T('Light / dark','日间 / 夜间'),'','plain')+btn('larger',T('Text size A+','字体 A+'),'','plain')+btn('privacy',T('Security & privacy','安全与隐私'),'','plain')+btn('terms',T('Pilot terms','试用条款'),'','plain')}</div></div>
- <p>${T('Fictional information only. General guidance, no legal advice.','仅使用虚构资料。一般信息不构成法律建议。')}</p>${link('guides/saved',T('Saved guides','收藏指南'))} · ${link('lawyers',T('Contact a professional','联系专业人士'))}`
+ $('footer').innerHTML=`<div class="foot-links">
+ <div class="foot-brand"><a href="#home" class="logo"><span class="brand-icon"></span><span class="brand-word">LawBridge</span></a><p>${T('Singapore legal information in English and Chinese.','提供中英双语的新加坡法律信息。')}</p></div>
+ <div><b>${T('Resources','资源')}</b>${link('guides',titles()[1])}${link('templates',titles()[3])}${link('guides/saved',T('Saved guides','收藏指南'))}</div>
+ <div><b>${T('Platform','平台')}</b>${link('tour',T('Guided tour','使用演示'))}${link('cases',T('Client portal','客户门户'))}${link('pro',T('Professional portal','专业门户'))}</div>
+ <div><b>${T('Preferences','偏好设置')}</b>${btn('night',T('Light / dark','日间 / 夜间'),'','plain')+btn('larger',T('Text size A+','字体 A+'),'','plain')}</div></div>
+ <div class="foot-base"><small>© ${new Date().getFullYear()} LawBridge Singapore</small><div class="row">${btn('privacy',T('Security & privacy','安全与隐私'),'','plain')+btn('terms',T('Terms of use','使用条款'),'','plain')}</div></div>
+ <small>${T('LawBridge provides general legal information. For advice on your circumstances, consult a qualified lawyer.','LawBridge 提供一般法律信息。如需针对个人情况的法律意见，请咨询合资格律师。')}</small>`
 }
 function saveNotes(text,name){
  const a=document.createElement('a')
@@ -47,7 +52,7 @@ function extraClick(a,v,b){
  if(a==='night'||a==='larger'){localStorage[a]=localStorage[a]!=='true';preferences()}
  if(a==='privacy')pop(T('Security & privacy','安全与隐私'),`<p>${T('Use fictional information only. This pilot has not been independently audited.','仅限虚构信息。此试用版尚未经过独立审核。')}</p><p>${preview?T('This preview cannot receive uploads or logins. Guide bookmarks and display choices are stored in this browser.','预览版无法上传或登录。指南收藏和显示选项保存在本浏览器中。'):T('The pilot encrypts stored case content. Operators control the server and keys. Sign out on shared devices. Accounts have one active session.','试用版加密保存案件内容。管理员控制服务器和密钥。在共享设备上请退出。每个账户仅允许一个会话。')}</p>
  <p>${T('Downloads remain on your device. Voice input may use your browser provider’s servers.','下载文件保存在您的设备上。语音识别可能使用浏览器供应商的服务器。')}</p>${btn('clear-prefs',T('Clear saved guides','清空收藏'))}`)
- if(a==='terms')pop(T('Pilot terms','试用条款'),T('For testing with made-up examples only. No lawyer is retained and no filing, payment or real appointment is made here. Check all information with an appropriate professional.','仅用于虚构案例测试。此处不会产生律师委托、提交申请、付款或真实预约。请向专业人士核实信息。'))
+ if(a==='terms')pop(T('Terms of use','使用条款'),T('For testing with made-up examples only. No lawyer is retained and no filing, payment or real appointment is made here. Check all information with an appropriate professional.','仅用于虚构案例测试。此处不会产生律师委托、提交申请、付款或真实预约。请向专业人士核实信息。'))
  if(a==='clear-prefs'){guides.forEach((_,i)=>localStorage.removeItem('guide-'+i));dialog.close();render()}
  if(a==='bookmark'){
   const key='guide-'+v

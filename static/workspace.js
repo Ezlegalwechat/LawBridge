@@ -71,19 +71,21 @@ function workspace(pro){
  <div class="work">${preview?practice.notice():''}
  <div class="bar"><h1>${title}</h1>${pro?'':link('lawyers',titles()[2],'btn primary')}</div>${content}</div></div>`)
 }
-function landingExtras(){
+function tour(){
  const labels=[T('Ask','提问'),T('Connect','联系律师'),T('Manage','管理案件')]
- return wrap(`<div class="journey"><div><span class="tag">${T('A worked example','案例演示')}</span><h2>${T('Which Friday did they mean?','他们说的是哪一个星期五？')}</h2>
+ return wrap(`<p>${link("home",T("← Home","← 首页"))}</p><div class="journey"><div><span class="tag">${T('Guided tour · sample case','使用演示 · 示例案件')}</span><h1>${T('From a missed payment to a case timeline','从拖欠工资到案件时间线')}</h1>
  <p>${T('An employer promises to pay “this Friday”. Walk through a fictional salary enquiry and check the original records.','雇主承诺“本周五”发薪。通过虚构案例查看原始记录。')}</p>
  <div class="row">${labels.map((l,i)=>btn('walk',l,i,i===0?'primary':'')).join('')}</div><p id="lesson" aria-live="polite">${lesson(0)}</p>
  ${link(preview?'pro/timeline':'pro',T('Explore the professional portal →','探索专业门户 →'))}</div>
  <div class="paper"><strong>${T('Evidence timeline','证据时间线')}</strong>${chronology(exampleMatter(true),true)}</div></div>
- <div class="grid"><div class="card"><h3>${T('For individuals','个人客户')}</h3><p>${T('Prepare a checklist, request a meeting and track shared tasks.','准备清单、预约咨询并跟进任务。')}</p>${link('guides',titles()[1]+' →')}</div>
- <div class="card"><h3>${T('For legal teams','法律团队')}</h3><p>${T('Review evidence, delegate work and approve client updates.','审核证据、分配工作并批准客户更新。')}</p>${link('pro',T('View workspace →','查看工作台 →'))}</div></div>
- <h2>${T('Common questions','常见问题')}</h2>
- ${details(T('Is this legal advice?','这是法律建议吗？'),T('No. Guides point to official resources. Speak with a qualified professional about your situation.','不是。指南提供官方资源。请向专业人士咨询。'))}
- ${details(T('Who sees my records?','谁可以查看我的记录？'),T('In the pilot, shared entries are visible to the client and assigned team. Firm notes and drafts stay within the assigned team. Use fictional information only.','试用版共享记录仅供客户和相关团队查看。内部笔记和草稿仅限团队成员查看。仅使用虚构资料。'))}
- ${details(T('Can I submit a claim here?','可以在这里提交索赔吗？'),T('No. Follow the official links in each guide for filing information.','不可以。请查看各指南中的官方链接。'))}`)
+ <div class="row">${link(preview?'case/client-example':'cases',T('Open client view','打开客户视图'),'btn primary')}${link(preview?'case/firm-example':'pro',T('Open professional view','打开专业视图'),'btn')}</div>`)
+}
+function landingExtras(){
+ return `<section class="wrap questions"><div><h2>${T('Common questions','常见问题')}</h2>${link('guides',T('Browse all guides →','浏览所有指南 →'))}</div>
+ <div>${details(T('Where should I start?','如何开始？'),T('Describe the topic in a few words, such as “unpaid salary” or “tenancy deposit”. Open a suggested guide for a checklist and links to the relevant Singapore authorities.','输入“拖欠工资”或“租房押金”等关键词，打开推荐指南，查看清单和新加坡相关机构的链接。'))}
+ ${details(T('Can I speak to a lawyer here?','我能在这里联系律师吗？'),T('The directory currently uses sample profiles. You can practise preparing a consultation request. No request is sent to a law firm.','目前目录展示示例资料。您可以练习准备咨询申请，申请不会发送给律所。'))}
+ ${details(T('How does the case workspace work?','案件工作台如何使用？'),(preview?T('Explore both sides of a sample case in one tab. Changes clear when you reload. Please leave out personal details and confidential documents.','在同一标签页体验示例案件的双方视角。刷新后更改会清空。请勿输入个人资料或机密文件。'):T('In this pilot, clients and assigned staff can view shared records. Use sample data only.','试用期间客户与获授权员工可查看共享记录。请仅使用示例数据。'))+' '+link('tour',T('View the tour →','查看演示 →')))}
+ ${details(T('Can I file a claim through LawBridge?','可以通过 LawBridge 提交索赔吗？'),T('Filing takes place through the relevant authority. Each guide links to an official website where you can check the process and deadlines.','请通过相关机构提交申请。每份指南均提供官方网站链接，方便查阅流程及期限。'))}</div></section>`
 }
 function lesson(i){
  return [T('Start with the exact wording. Keep the message and its timestamp together.','保存原话与时间戳。'),T('Bring the contract and pay records to the meeting. Flag any missing months.','携带合同与工资记录，注明缺失月份。'),T('The team checks each date before approving an update. Select a source on the timeline to inspect it.','团队会核实每个日期。点击时间线上的来源查看原始记录。')][i]

@@ -28,6 +28,8 @@ with sync_playwright() as p:
     tab.click('dialog [data-do=summary]')
     assert 'Tenancy' in tab.input_value('dialog textarea')
     tab.keyboard.press('Escape')
+    assert not tab.locator('.journey').count()
+    tab.click('.explore a[href="#tour"]')
     tab.click('[data-do=walk][data-value="1"]')
     tab.locator('[data-do=source]').first.click()
     tab.wait_for_selector('dialog[open]')

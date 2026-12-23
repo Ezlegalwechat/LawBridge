@@ -68,10 +68,10 @@ function header(){
 function home(){
  return `<section class="hero wrap">${landscape()}<div class="intro"><div class="tag">${T('Singapore legal assistant','新加坡法律助手')}</div>
  <h1>${T('Legal help, in<br><em>plain language.</em>','法律问题，<br><em>简单说清。</em>')}</h1>
- <p>${preview?T('Explore Singapore guides in English or Chinese, then try both sides of a fictional case.','用中文或英文探索新加坡法律指南，体验虚构案件的双方视角。'):T('Ask a question in English or Chinese, explore official guides, or connect with a lawyer.','用中文或英文提问，查看官方指南，或联系律师。')}</p>
+ <p>${T('Find Singapore legal guides, check what documents you need and prepare for a consultation in English or Chinese.','查阅新加坡法律指南，了解所需文件，用中文或英文准备咨询。')}</p>
  <form class="ask" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="Question" required maxlength="400" placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button type="button" aria-label="Voice input" class="plain voice" data-do="voice"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button class="primary" aria-label="Ask">${icon('arrow')}</button></form>
  <div class="row chips"><small>${T('Try','试试')}</small>${[T('Unpaid salary','拖欠工资'),T('Tenancy deposit','租房押金'),T('Small claims','小额索偿')].map(q=>btn('ask',q,q)).join('')}</div></div></section>`+
- wrap(`<h2>${T('Explore LawBridge','探索 LawBridge')}</h2>${preview?`<div class="row">${link('case/client-example',T('Try the client case','体验客户案件'),'btn primary')}${link('case/firm-example',T('Open the firm’s case tools','打开律所案件工具'),'btn')}</div>`:''}<div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">↗</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Understand your next steps','了解下一步'),T('Search by area and language','按领域和语言搜索'),T('Prepare for a consultation','为咨询做准备'),T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div>`)+landingExtras()
+ `<section class="wrap explore"><div class="bar"><h2>${T('Explore LawBridge','探索 LawBridge')}</h2>${link('tour',T('Take a guided tour →','查看使用演示 →'))}</div><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">↗</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Understand your next steps','了解下一步'),preview?T('Browse sample profiles','浏览示例资料'):T('Search by area and language','按领域和语言搜索'),T('Prepare for a consultation','为咨询做准备'),preview?T('Explore a sample case','体验示例案件'):T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div></section>`+landingExtras()
 }
 function guide(i){
  const a=guides[i],l=zh?1:0
@@ -190,7 +190,7 @@ function render(){
  document.body.classList.toggle("professional",route==="pro"||M?.pro||!!(U&&U.role!=="client"&&["cases","case","research"].includes(route)))
  header()
  siteFooter()
- main.innerHTML=route=='home'?home():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
+ main.innerHTML=route=='home'?home():route==='tour'?tour():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
  if(route=='lawyers'&&guides[mid]?.[0]&&/^\d+$/.test(mid)){
  $('select').value=guides[mid][0];filter()
  }
