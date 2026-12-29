@@ -18,6 +18,7 @@ function saveNotes(text,name){
  a.download=name+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function guided(i){
+ const ready=[...document.querySelectorAll('dialog .guide-body input[type=checkbox]')].map(el=>el.checked)
  const a=guides[i]
  pop(T('Prepare for your consultation','准备咨询'),`<small>${T('Guided questions · Fictional examples only. Answers stay on this page.','引导式问题 · 仅限虚构示例。答案仅留在此页面。')}</small>
  <div id="prep"><h3>${a[zh?4:3]}</h3>
@@ -26,6 +27,7 @@ function guided(i){
  <strong>${T('Which records do you have?','您有哪些记录？')}</strong>
  ${a[7+Number(zh)].split('|').map(x=>check('ready',x)).join('')}
  ${btn('summary',T('Prepare my summary','生成摘要'),i,'primary')}</div>`)
+ document.querySelectorAll('#prep input[type=checkbox]').forEach((el,n)=>el.checked=!!ready[n])
 }
 function summary(i){
  const a=guides[i]
@@ -48,7 +50,11 @@ function extraClick(a,v,b){
   const items=S.cases
   pop(esc(v)+' · SGT',items.filter(m=>m.status==='Active').flatMap(m=>m.events.filter(e=>!e.done&&['Appointment','Task','Deadline','File request'].includes(e.kind)&&e.due?.startsWith(v)).map(e=>`<p>${esc(e.due.slice(11))} · ${esc(e.text)}<br>${link('case/'+m.id+'/'+e.id,esc(m.subject))}</p>`)).join(''))
  }
- if(a==='fold')$('.menu').toggleAttribute('hidden')
+ if(a==='fold'){
+  const hidden=$('.menu').toggleAttribute('hidden')
+  b.setAttribute('aria-expanded',String(!hidden))
+  $('.desk').classList.toggle('folded',hidden)
+ }
  if(a==='night'||a==='larger'){localStorage[a]=localStorage[a]!=='true';preferences()}
  if(a==='privacy')pop(T('Security & privacy','安全与隐私'),`<p>${T('Use fictional information only. This pilot has not been independently audited.','仅限虚构信息。此试用版尚未经过独立审核。')}</p><p>${preview?T('This preview cannot receive uploads or logins. Guide bookmarks and display choices are stored in this browser.','预览版无法上传或登录。指南收藏和显示选项保存在本浏览器中。'):T('The pilot encrypts stored case content. Operators control the server and keys. Sign out on shared devices. Accounts have one active session.','试用版加密保存案件内容。管理员控制服务器和密钥。在共享设备上请退出。每个账户仅允许一个会话。')}</p>
  <p>${T('Downloads remain on your device. Voice input may use your browser provider’s servers.','下载文件保存在您的设备上。语音识别可能使用浏览器供应商的服务器。')}</p>${btn('clear-prefs',T('Clear saved guides','清空收藏'))}`)
@@ -57,7 +63,7 @@ function extraClick(a,v,b){
  if(a==='bookmark'){
   const key='guide-'+v
   if(localStorage[key])localStorage.removeItem(key);else localStorage[key]='1'
-  b.textContent=bookmarkLabel(v)
+  document.querySelectorAll(`[data-do="bookmark"][data-value="${Number(v)}"]`).forEach(el=>el.textContent=bookmarkLabel(v))
   if(route==='guides'&&mid==='saved')render()
  }
  if(a==='prep')guided(+v)

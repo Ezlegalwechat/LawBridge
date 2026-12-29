@@ -1,3 +1,15 @@
+function displayTime(value){
+ if(!value)return ''
+ const match=/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?$/.exec(value)
+ if(!match)return esc(value)
+ const date=new Date(match[1]+'T00:00:00Z')
+ if(!Number.isFinite(date.valueOf()))return esc(value)
+ return date.toLocaleDateString(zh?'zh-CN':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+(match[2]?' · '+match[2]:'')
+}
+function eventLabel(kind){
+ const labels={'File request':'文件请求',Message:'信息',Appointment:'预约',Task:'任务',Draft:'草稿',Record:'文件',Deadline:'截止日期',Enquiry:'咨询','Approved update':'已批准的更新',Active:'进行中',Closed:'已结案',Offered:'已邀约',Declined:'已拒绝'}
+ return esc(zh&&Object.hasOwn(labels,kind)?labels[kind]:kind)
+}
 function exampleMatter(pro){
  const make=(kind,text,day,extra={})=>({kind,text,id:'sample'+day,at:'2026-05-'+day,by:'Clara Tan',...extra})
  const events=[
@@ -14,7 +26,7 @@ function exampleMatter(pro){
 }
 function timeline(items){
  const states=[T('Verified','已核实'),T('Needs review','待核实'),T('Requested','已请求')]
- return `<ol class="rail">${items.map(([date,title,state,action])=>`<li class="status${state}"><div class="bar"><time>${esc(date)}</time><small>${states[state]}</small></div><strong>${esc(title)}</strong>${action}</li>`).join('')}</ol>`
+ return `<ol class="rail">${items.map(([date,title,state,action])=>`<li class="status${state}"><div class="bar"><time>${displayTime(date)}</time><small>${states[state]}</small></div><strong>${esc(title)}</strong>${action}</li>`).join('')}</ol>`
 }
 function chronology(m,demo=false){
  const points=m.events.filter(e=>['Timeline','File request'].includes(e.kind))
@@ -46,28 +58,31 @@ function workspace(pro){
  const drafts=all.filter(({e})=>e.kind==='Draft')
  const empty=`<p class="muted">${T('Nothing here yet.','暂无记录。')}</p>`
  const place=(m,e)=>link('case/'+m.id+'/'+e.id,T('Open entry →','查看 →'))
- const rows=items=>items.map(({m,e})=>`<div class="entry" data-search="${esc([m.subject,e.text,e.folder,e.kind].join(' '))}"><div><small>${esc(m.subject)} · ${esc(e.folder||e.kind)} · ${esc(e.by)}${e.assignee?' → '+esc(e.assignee):''}</small><strong>${esc(e.text.slice(0,150))}</strong><time>${esc((e.due||e.at).replace('T',' '))}${e.done?' ✓':''}</time></div>${place(m,e)}</div>`).join('')||empty
+ const rows=items=>items.map(({m,e})=>`<div class="entry" data-search="${esc([m.subject,e.text,e.folder,e.kind].join(' '))}"><div><small>${esc(m.subject)} · ${eventLabel(e.folder||e.kind)} · ${esc(e.by)}${e.assignee?' → '+esc(e.assignee):''}</small><strong>${esc(e.text.slice(0,150))}</strong><time>${displayTime(e.due||e.at)}${e.done?' ✓':''}</time></div>${place(m,e)}</div>`).join('')||empty
  const matters=list.map(m=>{
-  const content=`<span class="badge">${esc(m.status)}</span> ${!preview&&localStorage[U.id+m.id]!=m.events.length?T('● New activity','● 新动态'):''}<h3>${esc(m.subject)}</h3><small>${esc(m.names)}</small>${stage(m.status)}`
+  const content=`<span class="badge">${eventLabel(m.status)}</span> ${!preview&&localStorage[U.id+m.id]!=m.events.length?T('● New activity','● 新动态'):''}<h3>${esc(m.subject)}</h3><small>${esc(m.names)}</small>${stage(m.status)}`
   return `<a class="card" href="#${'case/'+m.id}" data-search="${esc([m.names,m.subject,m.party,m.status].join(' '))}">${content}</a>`
  }).join('')||empty
  const metrics=[['matters',list.length],['tasks',todos.length],['calendar',agenda.length],['files',files.length]]
- const menu=Object.entries(labels).map(([k,v])=>link(base+'/'+k,v,tab===k?'chosen':'')).join('')
+ const glyphs={overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',inbox:'M2 5h20v14H2z M2 6l10 8L22 6',tasks:'M3 6l2 2 4-5M12 6h9M3 15l2 2 4-5M12 15h9',calendar:'M3 5h18v16H3zM3 10h18M8 2v6M16 2v6',files:'M2 5h8l2 3h10v12H2z',timeline:'M6 8v8M6 3a2.5 2.5 0 1 1-.01 0M6 16a2.5 2.5 0 1 1-.01 0M12 6h9M12 19h9',matters:paths.bag,drafts:paths.paper,team:paths.people,plan:'M2 5h20v14H2zM2 10h20M6 15h4'}
+ const menu=Object.entries(labels).map(([k,v])=>link(base+'/'+k,`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>${v}`,tab===k?'chosen':'')).join('')
  const title=tab==='overview'?(pro?T('Professional workspace','专业工作台'):T('My cases','我的案件')):labels[tab]
  let content=''
- if(tab==='overview')content=`<div class="stats">${metrics.map(([k,num])=>link(base+'/'+k,`<strong>${num}</strong>${labels[k]} ↗`)).join('')}</div><h3>${T('Needs attention','需要处理')}</h3>${rows(todos.slice(0,3))}<h3>${labels.matters}</h3><div class="grid">${matters}</div>`
+ if(tab==='overview')content=`<div class="stats">${metrics.map(([k,num])=>link(base+'/'+k,`<strong>${num}</strong>${labels[k]} ↗`)).join('')}</div><div class="priority"><div><div class="bar"><h3>${T('Open tasks','待办任务')}</h3>${link(base+'/tasks',T('All tasks →','所有任务 →'))}</div>${rows(todos.slice(0,3))}</div>
+ <div><div class="bar"><h3>${T('Meetings','会面安排')}</h3>${link(base+'/calendar',T('Calendar →','日程 →'))}</div>${rows(agenda.filter(({e})=>e.kind==='Appointment').slice(0,2))}</div></div>
+ <div class="bar"><h3>${labels.matters}</h3>${link(base+'/matters',T('View all →','查看全部 →'))}</div><div class="grid">${matters}</div>`
  if(tab==='matters')content=search('filter',T('Name, topic or status','姓名、主题或状态'))+`<div class="grid">${matters}</div>`
  if(['inbox','files','tasks','drafts'].includes(tab))content=search('filter',T('Filter entries','搜索记录'))+rows(({inbox:messages,files,tasks:todos,drafts})[tab])
  if(tab==='drafts'&&!preview)content+=`<p>${T('Open an active matter for drafting, comparison and optional local model tools.','进入进行中的案件起草文件、比较版本和使用可选的本地模型。')}</p>`+link(base+'/matters',labels.matters+' →')
  if(tab==='calendar')content=calendarGrid(agenda)+`<p>${T('Singapore time · scheduled events and outstanding deadlines','新加坡时间 · 日程与待办截止日期')}</p>`+rows(agenda)
- if(tab==='timeline')content=list.map(m=>`<h3>${esc(m.subject)}</h3>${chronology(m,false)}${link('case/'+m.id,'Open matter →')}`).join('')||empty
- if(preview&&['tasks','files','drafts','inbox','calendar'].includes(tab))content+=`<p>${link('case/'+list.find(m=>m.id.endsWith('-example')).id,T('Open the salary case to make changes →','打开工资案件进行修改 →'),'btn')}</p>`
+ if(tab==='timeline')content=list.map(m=>`<h3>${esc(m.subject)}</h3>${chronology(m,false)}${link('case/'+m.id,T('Open matter →','查看案件 →'))}`).join('')||empty
+ if(preview&&['tasks','files','drafts','inbox','calendar'].includes(tab))content+=`<p>${link('case/'+list.find(m=>m.id.endsWith('-example')).id,T('Open sample case →','查看示例案件 →'),'btn')}</p>`
  if(tab==='plan')content=`<div class="card"><span class="badge">${T('Proposed pricing · no charges','建议定价 · 不收费')}</span><h2>S$399 / ${T('month','月')}</h2>
  <p>${T('Up to five staff accounts and 20 new case timelines per month. Client access is free. Professional fees are separate.','最多五个员工账户，每月20条新案件时间线。客户免费使用。专业费用另计。')}</p>
  ${S.trial?`<p>Trial end date · ${esc(S.trial.until)}</p>`:''}
  <small>${T('No subscription will start automatically.','不会自动订阅。')}</small></div>`
  if(tab==='team')content=preview?'<p>Clara Tan · Lead<br>Kai Lee · Paralegal</p>':(S.team||[]).map(x=>`<p>${esc(x.name)} · ${esc(x.category)}</p>`).join('')||empty
- return wrap(`<div class="desk"><div class="side"><div class="bar"><b>${preview?'LawBridge':esc(U.name)}</b>${btn('fold','☰','','plain')}</div><div class="menu">${menu}${pro?link('research','Research ↗'):''}${preview?link(pro?'cases':'pro',pro?T('Client view','客户视图'):T('Firm view','律师视图')):btn('profile',T('Settings','设置'),'','plain')}</div></div>
+ return wrap(`<div class="desk"><div class="side"><div class="bar"><b>${preview?(pro?T('Firm workspace','律所工作台'):T('Client portal','客户门户')):esc(U.name)}</b><button data-do="fold" aria-label="${T('Toggle workspace menu','切换工作台菜单')}" aria-expanded="true" class="plain">☰</button></div><div class="menu">${menu}${pro?link('research',T('Research →','法律研究 →')):''}${preview?link(pro?'cases':'pro',pro?T('Client view','客户视图'):T('Firm view','律师视图')):btn('profile',T('Settings','设置'),'','plain')}</div></div>
  <div class="work">${preview?practice.notice():''}
  <div class="bar"><h1>${title}</h1>${pro?'':link('lawyers',titles()[2],'btn primary')}</div>${content}</div></div>`)
 }

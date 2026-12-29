@@ -16,7 +16,8 @@ function landscape(){
  return `<svg aria-hidden="true" viewBox="0 0 800 550">
  <defs><linearGradient id="water" x2="0" y2="1"><stop stop-color="#aadcfb"/><stop offset="1" stop-color="#609cca"/></linearGradient>
  <pattern id="windows" width="8" height="11" patternUnits="userSpaceOnUse"><path stroke="#dceefa" opacity=".55" stroke-width="3" d="M3 1v7"/></pattern></defs>
- <circle fill="#ffdfa6" cx="546" cy="185" r="107"/>
+ <defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#ffe9b9"/><stop offset="1" stop-color="#f5b879"/></linearGradient></defs>
+ <circle fill="url(#dusk)"  cx="546" cy="185" r="107"/>
  <path fill="#f8fcff" opacity=".8" d="M70 202q60-8 73-27t46-5q30-51 74-7q43-9 68 21l61 10zM570 127q40-7 61-23t40-5q39-45 76 0l53 8v14z"/>
  <g stroke="#355575" fill="none" stroke-width="2">${repeat(5,i=>`<path transform="translate(${240+i*36} ${120-37*Math.sin(i)}) scale(${.55+i%3*.25})" d="M0 0q8-2 14 6q4-9 15-10"/>`)}</g>
  ${repeat(28,i=>{let h=55+(i*71%135)+Math.sin(i)*26;return `<rect x="${84+i*28}" y="${410-h}" width="39" height="${h}" fill="${['#b0d1ec','#bbdaf0','#96bcdf'][i%3]}"/>`})}
@@ -32,7 +33,9 @@ function landscape(){
  <path stroke="#f7d399" stroke-width="5" fill="none" d="M0 411L800 373M212 484Q398 312 566 461M600 463Q685 334 764 462"/>
  <g stroke="#153957" fill="none"><path stroke-width="3" d="M0 396L800 358M0 392L800 354"/>${repeat(80,i=>`<path d="M${10*i} ${393-i*.48}v16"/>`)}
  ${[185,581,778].map((x,i)=>`<g transform="translate(${x} ${399-x*.048})"><path stroke-width="5" d="M0 0V-54"/><path fill="#ffdfa6" stroke-width="3" d="M-6-54L-9-71L0-78L9-71L6-54Z"/></g>`).join('')}</g>
- ${repeat(24,i=>`<circle cx="${800-i*10}" cy="${419+i*7}" r="${23+i*23%37}" fill="${['#194571','#366793','#0f2943'][i%3]}"/>`)}
+ <g transform="translate(480 501)"><path fill="#183e62" d="M0 0h84l-15 11H14z"/><path stroke="#16395c" stroke-width="3" d="M36-60V0"/><path fill="#ffedca" d="M32-58L3-5h29z"/><path fill="#fff" d="M40-52L72-6H40z"/><path stroke="#fff" opacity=".75" stroke-width="3" d="M-6 13H86M9 19H55"/></g>
+ <path fill="#173b59" d="M800 393Q747 474 612 550H800Z"/>
+ ${repeat(52,i=>`<g transform="translate(${820-(i*83%196)} ${408+(i*83%196)*.75-(i*17%40)}) rotate(${i*137})"><path d="M0 0Q-21-16-7-41Q11-28 0 0" fill="${['#224f73','#3c7091','#102d47','#306186'][i%4]}"/><path d="M0 0L-6-31" stroke="#a2c0cf" opacity=".3"/></g>`)}
  </svg>`
 }
 const guides=[
@@ -54,52 +57,93 @@ const area=(label,v='')=>`<label>${label}<textarea required name="text">${esc(v)
 const select=(name,list)=>`<select aria-label="${name}" name="${name}">${list.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`
 const check=(k,label)=>`<label><input type="checkbox" name="${k}"> ${label}</label>`
 const form=(path,body,label,id='')=>`<form data-path="${path}">${body}<input type="hidden" name="eid" value="${id}"><button class="primary">${label}</button></form>`
-const pop=(title,body)=>{$('article').innerHTML=`<div class="bar"><h3>${title}</h3>${btn('dismiss','✕','','plain')}</div>`+body;dialog.showModal()}
+const pop=(title,body)=>{$('dialog article').innerHTML=`<div class="bar"><h3>${title}</h3>${btn('dismiss','✕','','plain')}</div>`+body;dialog.showModal();dialog.scrollTop=0;dialog.setAttribute('aria-label',$('dialog article h3').textContent);$('dialog [data-do=dismiss]').setAttribute('aria-label',T('Close','关闭'))}
 const wrap=s=>`<section class="wrap">${s}</section>`
 const details=(title,s)=>`<details><summary>${title}</summary>${s}</details>`
 const search=(name,hint)=>`<input aria-label="${hint}" placeholder="${hint}" type="search" id="${name}">`
 const routes=['home','guides','lawyers','templates','cases']
 const titles=()=>[T('Home','首页'),T('Legal guides','法律指南'),T('Find a lawyer','寻找律师'),T('Templates','模板'),T('My cases','我的案件')]
 function header(){
- $('header').innerHTML=`<nav><a href="#home" class="logo"><span class="brand-icon"></span><span class="brand-word">LawBridge</span></a>
+ $('header').innerHTML=`<nav><a href="#home" aria-label="LawBridge" class="logo"><span class="brand-icon"></span><span class="brand-word">LawBridge</span></a>
  <div class="row links">${routes.slice(0,4).map((r,i)=>link(r,titles()[i],route==r?'active':'')).join('')}</div>
  <div class="row">${btn('lang',icon('globe')+T('中文','EN'),'','plain')}${U?btn('profile',esc(U.name.slice(0,15)),'','plain')+link('cases',U.role=='client'?titles()[4]:'Workspace','btn primary'):(preview?link('cases',T('My cases','我的案件')):btn('login',T('Sign in','登录'),'','plain'))+link('pro',T('For professionals','专业门户'),'btn primary')}</div></nav>`
 }
 function home(){
- return `<section class="hero wrap">${landscape()}<div class="intro"><div class="tag">${T('Singapore legal assistant','新加坡法律助手')}</div>
- <h1>${T('Legal help, in<br><em>plain language.</em>','法律问题，<br><em>简单说清。</em>')}</h1>
- <p>${T('Find Singapore legal guides, check what documents you need and prepare for a consultation in English or Chinese.','查阅新加坡法律指南，了解所需文件，用中文或英文准备咨询。')}</p>
- <form class="ask" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="Question" required maxlength="400" placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button type="button" aria-label="Voice input" class="plain voice" data-do="voice"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button class="primary" aria-label="Ask">${icon('arrow')}</button></form>
+ return `<section class="hero wrap">${landscape()}<div class="intro"><div class="tag">${T('Singapore legal guides','新加坡法律指南')}</div>
+ <h1>${T('Legal help in<br><em>plain language.</em>','法律问题，<br><em>简单说清。</em>')}</h1>
+ <p>${T('Start with a question in English or Chinese. Find the right guide and see what to bring to a consultation.','查阅新加坡法律指南，了解所需文件，用中文或英文准备咨询。')}</p>
+ <form class="ask" role="search" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="${T('Search legal guides','搜索法律指南')}" required maxlength="400" placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button type="button" aria-label="Voice input" class="plain voice" data-do="voice"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button class="primary" aria-label="${T('Find guide','查找指南')}">${icon('arrow')}</button></form>
  <div class="row chips"><small>${T('Try','试试')}</small>${[T('Unpaid salary','拖欠工资'),T('Tenancy deposit','租房押金'),T('Small claims','小额索偿')].map(q=>btn('ask',q,q)).join('')}</div></div></section>`+
- `<section class="wrap explore"><div class="bar"><h2>${T('Explore LawBridge','探索 LawBridge')}</h2>${link('tour',T('Take a guided tour →','查看使用演示 →'))}</div><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">↗</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Understand your next steps','了解下一步'),preview?T('Browse sample profiles','浏览示例资料'):T('Search by area and language','按领域和语言搜索'),T('Prepare for a consultation','为咨询做准备'),preview?T('Explore a sample case','体验示例案件'):T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div></section>`+landingExtras()
+ `<section class="wrap explore"><div class="bar"><h2>${T('Explore LawBridge','探索 LawBridge')}</h2>${link('tour',T('Take a guided tour →','查看使用演示 →'))}</div><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">${icon('arrow')}</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Check what to do next and where to get help.','了解下一步和求助渠道。'),preview?T('Filter sample profiles by language and practice area.','按语言和专业领域筛选示例资料。'):T('Search by area and language','按领域和语言搜索'),T('Turn your notes into a meeting brief.','将笔记整理成咨询摘要。'),preview?T('Follow a sample case from enquiry to review.','体验从咨询到审核的全过程。'):T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div></section>`+landingExtras()
+}
+function topicIntro(i){
+ return [
+ T('Match the dates and amounts on your payslips to the payments you received.','核对工资单上的日期、金额与实际收款。'),
+ T('Compare the handover inventory with your photos and note any disputed deductions.','对照交接清单和照片，列出有争议的扣款。'),
+ T('List important family dates and any court orders already in place.','整理家庭重要日期和现有法院命令。'),
+ T('Record what was agreed, what went wrong and what would resolve the dispute.','记录双方约定、争议原因和期望结果。'),
+ T('Identify who signed the agreement and which obligations remain outstanding.','确认签署人及尚未履行的义务。'),
+ T('Separate what you saw or heard yourself from what others told you.','区分亲身见闻与他人转述的信息。'),
+ T('Find your application reference and arrange official notices by date.','找到申请编号并按日期整理官方通知。'),
+ T('Prepare a short account of the issue and gather any letters from the court.','简述问题并整理法院来信。'),
+ T('List the parties, key events and the outcome you would like to discuss.','列出各方、关键事件及期望结果。')
+ ][i]
 }
 function guide(i){
- const a=guides[i],l=zh?1:0
- return `<div class="card"><span class="badge">${a[l]}</span><h3>${a[3+l]}</h3>
- <ol><li>${T('Write down what happened in date order.','按日期记录事情经过。')}</li><li>${T('Collect the records below for your meeting.','准备以下资料。')}</li><li>${T('Check eligibility, deadlines and submission steps directly with','请向以下机构确认资格、期限与提交步骤：')} <a href="${a[5]}" target="_blank" rel="noopener">${a[6]} ↗</a></li></ol>
- ${a[7+l].split('|').map(x=>check('item',x)).join('')}${guideTools(i)}${link('lawyers/'+i,T('Find a lawyer →','寻找律师 →'))}</div>`
+ const a=guides[i],l=Number(zh)
+ return `<div class="card guide-body"><span class="badge">${a[l]}</span><h3>${a[3+l]}</h3>
+ <p>${topicIntro(i)}</p>
+ <strong>${T('Records to gather','所需资料')}</strong>
+ ${a[7+l].split('|').map(x=>check('item',x)).join('')}
+ <p class="source-note">${T('Check the official process and deadlines with','请向以下机构核实流程与期限：')} <a href="${a[5]}" target="_blank" rel="noopener">${a[6]} ↗</a></p>
+ ${guideTools(i)}${link('lawyers/'+i,T('Find a lawyer →','寻找律师 →'))}</div>`
 }
 function ask(q){
  let scores=guides.map((a,i)=>[i,a[2].split(' ').reduce((n,w)=>{
-  const pos=q.toLowerCase().indexOf(w)
+  const pos=/^[a-z]+$/i.test(w)?q.toLowerCase().search(new RegExp('\\b'+w+'\\b')):q.indexOf(w)
   return n+(pos<0?0:1/(pos+1))
  },0)]).sort((a,b)=>b[1]-a[1])
- if(/[\u4e00-\u9fff]/.test(q))zh=true
- pop(T('Suggested guide','推荐指南'),`<p>${esc(q)}</p><small>${T('Keyword match · General information only. Ask a lawyer about your circumstances.','关键词匹配，仅供参考。请向律师咨询个人情况。')}</small>${scores[0][1]?guide(scores[0][0]):link('guides',T('No clear match. Browse all guides →','未找到匹配。查看全部指南 →'))}${followUp(q,scores)}`)
+ if(/[\u4e00-\u9fff]/.test(q)&&!zh){zh=true;localStorage.lang="zh";render()}
+ pop(T('Suggested guide','推荐指南'),`<p>${esc(q)}</p><small>${T('Suggested from your search terms. Check the official source before acting.','按关键词匹配。请核对官方资料。')}</small>${scores[0][1]?guide(scores[0][0]):link('guides',T('No clear match. Browse all guides →','未找到匹配。查看全部指南 →'))}${followUp(q,scores)}`)
 }
 function library(){
- const templates=route=='templates'
- return wrap(`<h1>${titles()[templates?3:1]}</h1><p>${T('Preparation only. Confirm requirements with the official source. Nothing is submitted here.','仅供准备。请与官方机构确认要求。本网站不提交申请。')}</p>
- ${templates?['NDA / 保密协议','Demand letter / 催款函','Consultation / 咨询'].map((t,i)=>details(t,area('Discussion draft · 请律师审阅',[
- 'Parties / 双方：\nPurpose / 目的：\nConfidential information / 保密范围：\nExceptions / 例外：\nPermitted use / 允许用途：\nDuration / 期限：',
- 'To / 收件人：\nAgreement / 协议：\nWhat happened / 经过：\nAmount and basis / 金额和依据：\nRequested response / 期望回复：',
- 'Key dates / 关键日期：\nPeople / 涉及人员：\nDocuments / 文件：\nQuestions / 问题：'][i])+btn('save',T('Save text','保存文本')))).join(''):''}
- <div class="row">${search('filter',T('Search topics','搜索主题'))}${link(mid==='saved'?'guides':'guides/saved',mid==='saved'?T('All guides','全部指南'):T('Saved guides','收藏指南'))}</div><div class="grid">${guides.map((a,i)=>mid==='saved'&&!localStorage['guide-'+i]?'':`<div data-search="${a.join(' ')}">${guide(i)}</div>`).join('')||T('Save a guide to see it here.','收藏指南即可在此查看。')}</div>`)
+ const saved=mid==='saved'
+ if(route==='templates'){
+ const sheets=[
+ [T('Consultation notes','咨询笔记'),T('Organise your questions before a meeting.','整理会面前的问题。'),T('Key dates|People involved|Documents|Questions|Preferred outcome','关键日期|涉及人员|文件|问题|期望结果')],
+ [T('Confidentiality agreement','保密协议'),T('Prepare talking points for an NDA review.','准备保密协议讨论要点。'),T('Parties|Purpose|Confidential information|Exceptions|Permitted use|Duration','双方|目的|保密范围|例外|允许用途|期限')],
+ [T('Payment request','付款请求'),T('Gather details for a demand letter discussion.','整理催款函所需的资料。'),T('Recipient|Agreement|What happened|Amount and basis|Requested response','收件人|协议|经过|金额和依据|期望回复')]
+ ]
+ return wrap(`<div class="section-head"><h1>${titles()[3]}</h1><p>${T('Editable worksheets for your next meeting. Download your notes before leaving the page.','可编辑的会面准备表。离开前请下载笔记。')}</p></div>
+ <div class="sheets">${sheets.map(([name,hint,fields])=>details(`<span>${name}<small>${hint}</small></span>`,area(T('Discussion notes · for professional review','讨论笔记 · 请专业人士审核'),fields.split('|').join(':\n\n')+':\n')+btn('save',T('Download notes ↓','下载笔记 ↓'),'','primary'))).join('')}</div>${link('guides',T('Browse topic checklists →','浏览分类清单 →'))}`)
+ }
+ const cards=guides.map((a,i)=>saved&&!localStorage['guide-'+i]?'':`<article class="card topic" data-search="${esc(a.join(' '))}"><div class="bar"><span class="badge">${a[Number(zh)]}</span>${btn('bookmark',bookmarkLabel(i),i,'plain')}</div><h3>${a[3+Number(zh)]}</h3><p>${topicIntro(i)}</p>${btn('topic',T('Open checklist →','查看清单 →'),i,'plain')}</article>`).join('')
+ return wrap(`<div class="section-head"><h1>${saved?T('Saved guides','收藏指南'):titles()[1]}</h1><p>${T('Choose a topic for a preparation checklist and links to official Singapore resources.','选择主题，查看准备清单与新加坡官方资源。')}</p></div>
+ <div class="row controls">${search('filter',T('Search by topic or keyword','搜索主题或关键词'))}${link(saved?'guides':'guides/saved',saved?T('All guides','全部指南'):T('★ Saved guides','★ 收藏指南'),'btn')}</div>
+ <div class="grid topics">${cards||T('Select ☆ Save on any guide to add it here.','点击指南中的 ☆ 收藏即可添加。')}</div>${noMatches()}`)
+}
+function noMatches(){
+ return `<div id="empty" class="card" hidden><h3>${T('No matches found','没有匹配结果')}</h3>${btn('reset-filter',T('Clear filters','清除筛选'))}</div>`
 }
 function directory(){
- return wrap(`<h1>${titles()[2]}</h1><p>${T('Pilot directory · Fictional profiles for practice enquiries.','试用目录 · 虚构档案仅供测试。')}</p>
- <div class="row">${search('filter',T('Name, firm or qualification','姓名、机构或资历'))}${[['Practice',...new Set(guides.map(a=>a[0]))],['Language','English','Mandarin','Malay'],['Location','Central','East'],['Meeting','Video','In person']].map(a=>select(a[0],a)).join('')}</div>
- <div class="grid">${S.lawyers.map(l=>`<div class="card" data-search="${esc([l.name,l.profile,l.category].join(' '))}"><span class="tile">${esc(l.name[0])}</span><h2>${esc(l.name)}</h2><small>${esc(l.category)} · ${l.demo?'Fictional':'Operator reviewed'}</small><p>${esc(l.profile)}</p><p><small>${T('Consultation fee · Confirm directly with the firm','咨询费用 · 请向律所确认')}</small></p>${preview?btn('enquire',T('Practise an enquiry','模拟咨询'),l.id,'primary') : btn('enquire',T('Request consultation','申请咨询'),l.id,'primary')}</div>`).join('')}</div><p id="empty" hidden>No matches. Try fewer filters.</p>`)
+ const filterOptions=[
+ ['Practice',T('All practice areas','全部领域'),...new Set(guides.map(a=>a[0]))],
+ ['Language',T('All languages','全部语言'),'English','Mandarin','Malay'],
+ ['Location',T('All locations','全部地区'),'Central','East'],
+ ['Meeting',T('Meeting type','会面方式'),'Video','In person']]
+ const cards=S.lawyers.map(l=>{
+ const [firm,areas,languages,location,meeting]=l.profile.split('•').map(x=>x.trim())
+ const initials=l.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('')
+ return `<article class="card lawyer" data-search="${esc([l.name,l.profile,l.category].join(' '))}">
+ <div class="row"><span class="portrait">${esc(initials)}</span><div><h2>${esc(l.name)}</h2>${esc(firm)}</div></div>
+ <small>${esc(l.category)} · ${l.demo?T('Sample profile','示例资料'):T('Operator reviewed','管理员已审核')}</small>
+ <div class="row areas">${(areas||'').split(',').filter(Boolean).map(a=>`<span class="badge">${esc(a.trim())}</span>`).join('')}</div>
+ <dl>${[[T('Languages','语言'),languages],[T('Location','地区'),location],[T('Consultation','咨询方式'),meeting]].filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+ ${btn('enquire',preview?T('Practise an enquiry','模拟咨询'):T('Request consultation','申请咨询'),l.id,'primary')}</article>`
+ }).join('')
+ return wrap(`<div class="section-head"><h1>${titles()[2]}</h1><p>${preview?T('Compare sample profiles and practise an enquiry. No request is sent to a law firm.','比较示例资料并练习咨询。不会向律所发送申请。'):T('Pilot directory. Confirm fees and availability with the firm.','试用目录。请向律所确认费用与时间。')}</p></div>
+ <div class="row controls">${search('filter',T('Name or firm','姓名或律所'))}${filterOptions.map(([k,...options])=>select(k,options)).join('')}${btn('reset-filter',T('Clear','清除'),'','plain')}</div>
+ <div class="grid profiles">${cards||T('No profiles are available yet.','暂无资料。')}</div>${noMatches()}`)
 }
 function auth(register=false,pro=route=='pro'){
  if(preview)return
@@ -159,7 +203,7 @@ function eventCard(e,pro,lawyer,active){
  if(e.kind==='Timeline'&&lawyer&&active)content+=details('Correct timeline entry',form('matter/correct',input('due','Date and time · SGT','datetime-local',e.due,false)+area('Event',e.text),'Save for re-verification',e.id))
  if(e.kind=='Draft'&&lawyer&&active&&!e.done)content+=details('Review for release',form('matter/approve',area('Check every source and remove private material before approval.',e.text),preview?'Show in client view':'Approve & share with client',e.id))
  if(['Deadline','Task','File request'].includes(e.kind)&&active)content+=form('matter/done','',e.done?'Reopen':'Mark complete',e.id)
- return `<div class="card" id="e${e.id}"><div class="bar"><b>${e.kind} ${e.done?'✓':''}</b><span class="badge">${e.private?'Firm only':'Shared'}</span></div><small>${esc(e.by)} · ${e.at}</small>${e.due?`<p>${esc(e.due)} SGT</p>`:''}${content}</div>`
+ return `<div class="card activity-item" id="e${e.id}" data-kind="${esc(e.kind)}"><div class="bar"><b>${eventLabel(e.kind)} ${e.done?'✓':''}</b><span class="badge">${e.private?T('Firm only','仅限团队'):T('Shared','已共享')}</span></div><small class="byline">${esc(e.by)} · ${displayTime(e.at)}</small>${e.due?`<p class="date-line">${displayTime(e.due)} SGT</p>`:''}${content}</div>`
 }
 function casePage(){
  const pro=preview?M.pro:U.role!='client',lawyer=preview?M.pro:U.role=='lawyer',active=M.status=='Active'
@@ -177,8 +221,21 @@ function casePage(){
   const picker=`<small>${help}</small><div class="drop"><label>${T('Drop a file here or browse','拖放文件或选择文件')}<input type="file" name="file" required accept="${preview?'.txt':'.txt,.pdf,.jpg,.jpeg,.png'}"></label>${preview?'':'<small>Choose Camera on supported phones to photograph a page.</small>'}</div>`
   actions+=details(label,form('matter/upload',picker+(lawyer?check('share',preview?'Show in client view':'Reviewed for release to client'):''),preview?T('Add to example','添加至示例'):'Upload'))+(pro?tools(lawyer):'')
  }
- return wrap(`${preview?practice.notice(M):''}<div class="bar">${link(preview&&pro?'pro':'cases','← '+(pro?T('Workspace','工作台'):titles()[4]))}${preview?btn('export-case',T('Download case notes','下载案件记录')):''}</div><h1>${esc(M.subject)}</h1><p><span class="badge">${M.status}</span> ${esc(M.names)} · Other party · ${esc(M.party)} · Requested · ${esc(M.when)}</p>
- ${stage(M.status)}${pro?chronology(M):''}<div class="columns"><div class="stack"><div class="bar"><h2>${T('Activity','案件动态')}</h2>${search('filter','Filter activity')}</div>${M.events.slice().reverse().map(e=>eventCard(e,pro,lawyer,active)).join('')}</div><aside class="stack">${actions}</aside></div>`)
+ return wrap(`${preview?practice.notice(M):''}<div class="bar case-links">${link(preview&&pro?'pro':'cases','← '+(pro?T('Workspace','工作台'):titles()[4]))}${preview?btn('export-case',T('Download case notes','下载案件记录')):''}</div><div class="case-heading"><h1>${esc(M.subject)}</h1><span class="badge">${eventLabel(M.status)}</span></div>
+ <dl class="case-info"><div><dt>${T('Client and lawyer','客户与律师')}</dt><dd>${esc(M.names)}</dd></div>
+ <div><dt>${T('Other party','对方')}</dt><dd>${esc(M.party)}</dd></div>
+ <div><dt>${T('Requested meeting · SGT','希望会面时间 · 新加坡时间')}</dt><dd>${displayTime(M.when)}</dd></div></dl>
+ ${stage(M.status)}${pro&&M.events.some(e=>['File request','Timeline'].includes(e.kind))?details(T('Review evidence timeline','查看证据时间线'),chronology(M)):''}
+ <div class="columns case-layout"><div class="stack"><div class="bar"><h2>${T('Activity','案件动态')}</h2>${search('filter',T('Search activity','搜索动态'))}</div>
+ <div class="row activity-tabs">${[['all',T('All','全部')],['messages',T('Messages','信息')],['records',T('Files','文件')],['actions',T('Tasks & dates','任务与日期')]].map(([k,v])=>btn('activity',v,k,k==='all'?'primary':'')).join('')}</div>
+ ${M.events.slice().reverse().map(e=>eventCard(e,pro,lawyer,active)).join('')}</div><aside class="stack">${actions}</aside></div>`)
+}
+function activityGroup(key){
+ for(const button of document.querySelectorAll('[data-do=activity]')){
+  const selected=button.dataset.value===key
+  button.classList.toggle('primary',selected)
+  button.setAttribute('aria-pressed',String(selected))
+ }
 }
 function render(){
  let anchor
@@ -189,10 +246,19 @@ function render(){
  document.documentElement.lang=zh?'zh-Hans':'en'
  document.body.classList.toggle("professional",route==="pro"||M?.pro||!!(U&&U.role!=="client"&&["cases","case","research"].includes(route)))
  header()
+ const names={home:T('Home','首页'),guides:titles()[1],lawyers:titles()[2],templates:titles()[3],cases:titles()[4],pro:T('Professional workspace','专业工作台'),case:T('Case activity','案件动态'),tour:T('Guided tour','使用演示'),research:T('Research','法律研究')}
+ document.title=(Object.hasOwn(names,route)?names[route]:'Singapore')+' · LawBridge'
+ $('nav a.active')?.setAttribute('aria-current','page')
  siteFooter()
  main.innerHTML=route=='home'?home():route==='tour'?tour():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
  if(route=='lawyers'&&guides[mid]?.[0]&&/^\d+$/.test(mid)){
  $('select').value=guides[mid][0];filter()
+ }
+ const activeTab=$('.menu .chosen')
+ if(activeTab){
+  activeTab.setAttribute('aria-current','page')
+  const container=activeTab.parentNode
+  container.scrollLeft=activeTab.offsetLeft-container.offsetLeft-10
  }
  if(anchor){
   const target=document.getElementById('e'+anchor)
@@ -247,10 +313,22 @@ document.onclick=e=>{
  let b=e.target.closest('[data-do]')
  if(!b)return
  let {do:a,value:v}=b.dataset
+ if(a==='activity'){activityGroup(v);filter()}
+ if(a==='topic')pop(T('Preparation checklist','准备清单'),guide(Number(v)))
+ if(a==='reset-filter'){
+  activityGroup('all')
+  $('#filter').value=''
+  document.querySelectorAll('.controls select').forEach(x=>x.selectedIndex=0)
+  filter()
+  $('#filter').focus()
+ }
  if(preview)practice.click(a,v)
  extraClick(a,v,b)
  accountTools(a,v,b)
- if(a=='lang'){zh=!zh;localStorage.lang=zh?'zh':'en';render()}
+ if(a=='lang'){
+  if([...document.querySelectorAll('main textarea,main input:not([type=hidden])')].some(x=>x.value!==x.defaultValue||x.checked)&&!confirm(T('Switching languages clears unsaved edits. Continue?','切换语言将清除未保存的更改。继续吗？')))return
+  zh=!zh;localStorage.lang=zh?'zh':'en';render()
+ }
  if(a=='model-guide'){
   let data=new FormData()
   data.set('question',v)
@@ -279,10 +357,13 @@ document.onclick=e=>{
 }
 function filter(){
  if(!$('#filter'))return
- let words=[$('#filter').value,...[...document.querySelectorAll('main>.wrap>.row select')].filter(x=>x.selectedIndex>0).map(x=>x.value)]
+ let words=[$('#filter').value.trim(),...[...document.querySelectorAll('main>.wrap>.row select')].filter(x=>x.selectedIndex>0).map(x=>x.value)]
  let list=[...document.querySelectorAll('[data-search],.stack>.card')]
- list.forEach(x=>x.hidden=!words.every(w=>(x.dataset.search||x.textContent).toLowerCase().includes(w.toLowerCase())))
- if($('#empty'))$('#empty').hidden=list.some(x=>!x.hidden)
+ const groups={messages:['Message','Enquiry','Approved update'],records:['Record','File request'],actions:['Task','Deadline','Appointment','Timeline','File request']}
+ const kinds=groups[$('[data-do=activity].primary')?.dataset.value]
+ list.forEach(x=>x.hidden=!!(kinds&&!kinds.includes(x.dataset.kind))||!words.every(w=>(x.dataset.search||x.textContent).toLowerCase().includes(w.toLowerCase())))
+ if(!$('#empty')&&list.length)list.at(-1).insertAdjacentHTML('afterend',noMatches())
+ if($('#empty'))$('#empty').hidden=!list.length||list.some(x=>!x.hidden)
 }
 document.oninput=e=>{
  if(e.target.id=='filter'||route=='lawyers')filter()
@@ -294,6 +375,21 @@ document.oninput=e=>{
  })).join('')||'No indexed match.':''
  }
 }
-window.onhashchange=()=>{dialog.close();scrollTo(0,0);render()}
-window.onfocus=()=>{if(U&&!dialog.open&&![...document.querySelectorAll('main textarea,main input:not([type=hidden])')].some(x=>x.value))refresh()}
+window.onhashchange=()=>{
+ dialog.close()
+ const [next,key,entry]=location.hash.slice(1).split('/')
+ if(route==='case'&&next===route&&M?.id===key&&entry){
+  const target=document.getElementById('e'+entry)
+  if(target){
+   $('#filter').value=''
+   activityGroup('all');filter()
+   $('.spotlight')?.classList.remove('spotlight')
+   target.classList.add('spotlight')
+   target.scrollIntoView({block:'center'})
+   return
+  }
+ }
+ scrollTo(0,0);render()
+}
+window.onfocus=()=>{if(U&&!dialog.open&&route==='cases'&&!$('main form')&&!$('#filter')?.value)refresh()}
 refresh()

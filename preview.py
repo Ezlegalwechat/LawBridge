@@ -10,14 +10,15 @@ with sync_playwright() as p:
  b=p.chromium.launch(channel="msedge")
  page=b.new_page(viewport={'width':1360,'height':920})
  errors=[]
- page.on("pageerror",lambda e:errors.append(str(e)))
+ page.on("pageerror",lambda e:(print(str(e)),errors.append(str(e))))
+ page.on("dialog",lambda d:(print(d.message),d.dismiss()))
  def widths(label):
     for width in (320,375,390,768,820,1024,1360):
         page.set_viewport_size({'width':width,'height':840})
         actual=page.evaluate("document.documentElement.scrollWidth")
         if actual>width: errors.append((label,width,actual))
     page.set_viewport_size({'width':390,'height':840})
- page.set_default_timeout(3500)
+ page.set_default_timeout(10000)
  page.goto("http://127.0.0.1:8078")
  page.wait_for_selector('h1')
  from PIL import Image
