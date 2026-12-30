@@ -65,7 +65,7 @@ const routes=['home','guides','lawyers','templates','cases']
 const titles=()=>[T('Home','首页'),T('Legal guides','法律指南'),T('Find a lawyer','寻找律师'),T('Templates','模板'),T('My cases','我的案件')]
 function header(){
  $('header').innerHTML=`<nav><a href="#home" aria-label="LawBridge" class="logo"><span class="brand-icon"></span><span class="brand-word">LawBridge</span></a>
- <div class="row links">${routes.slice(0,4).map((r,i)=>link(r,titles()[i],route==r?'active':'')).join('')}</div>
+ <div class="row links">${link('ai'+(route==='pro'||M?.pro||mid==='pro'||U&&U.role!=='client'?'/pro':''),icon('star')+'LawBridge AI','ai-link'+(route==='ai'?' active':''))}${routes.slice(0,4).map((r,i)=>link(r,titles()[i],route==r?'active':'')).join('')}</div>
  <div class="row">${btn('lang',icon('globe')+T('中文','EN'),'','plain')}${U?btn('profile',esc(U.name.slice(0,15)),'','plain')+link('cases',U.role=='client'?titles()[4]:'Workspace','btn primary'):(preview?link('cases',T('My cases','我的案件')):btn('login',T('Sign in','登录'),'','plain'))+link('pro',T('For professionals','专业门户'),'btn primary')}</div></nav>`
 }
 function home(){
@@ -98,11 +98,14 @@ function guide(i){
  <p class="source-note">${T('Check the official process and deadlines with','请向以下机构核实流程与期限：')} <a href="${a[5]}" target="_blank" rel="noopener">${a[6]} ↗</a></p>
  ${guideTools(i)}${link('lawyers/'+i,T('Find a lawyer →','寻找律师 →'))}</div>`
 }
-function ask(q){
- let scores=guides.map((a,i)=>[i,a[2].split(' ').reduce((n,w)=>{
+function guideScores(q){
+ return guides.map((a,i)=>[i,a[2].split(' ').reduce((n,w)=>{
   const pos=/^[a-z]+$/i.test(w)?q.toLowerCase().search(new RegExp('\\b'+w+'\\b')):q.indexOf(w)
   return n+(pos<0?0:1/(pos+1))
  },0)]).sort((a,b)=>b[1]-a[1])
+}
+function ask(q){
+ const scores=guideScores(q)
  if(/[\u4e00-\u9fff]/.test(q)&&!zh){zh=true;localStorage.lang="zh";render()}
  pop(T('Suggested guide','推荐指南'),`<p>${esc(q)}</p><small>${T('Suggested from your search terms. Check the official source before acting.','按关键词匹配。请核对官方资料。')}</small>${scores[0][1]?guide(scores[0][0]):link('guides',T('No clear match. Browse all guides →','未找到匹配。查看全部指南 →'))}${followUp(q,scores)}`)
 }
@@ -241,19 +244,21 @@ function render(){
  let anchor
  ;[route,mid,anchor]=location.hash.slice(1).split('/')
  route=route||'home'
+ lawBridgeAI.account(U?.id??U?.email)
  if(preview)practice.sync()
  M=S.cases?.find(x=>x.id==mid)
  document.documentElement.lang=zh?'zh-Hans':'en'
  document.body.classList.toggle("professional",route==="pro"||M?.pro||!!(U&&U.role!=="client"&&["cases","case","research"].includes(route)))
  header()
- const names={dispute:T('Dispute room','争议模拟室'),home:T('Home','首页'),guides:titles()[1],lawyers:titles()[2],templates:titles()[3],cases:titles()[4],pro:T('Professional workspace','专业工作台'),case:T('Case activity','案件动态'),tour:T('Guided tour','使用演示'),research:T('Research','法律研究')}
+ const names={ai:'LawBridge AI',dispute:T('Dispute room','争议模拟室'),home:T('Home','首页'),guides:titles()[1],lawyers:titles()[2],templates:titles()[3],cases:titles()[4],pro:T('Professional workspace','专业工作台'),case:T('Case activity','案件动态'),tour:T('Guided tour','使用演示'),research:T('Research','法律研究')}
  document.title=(Object.hasOwn(names,route)?names[route]:'Singapore')+' · LawBridge'
  $('nav a.active')?.setAttribute('aria-current','page')
  siteFooter()
- main.innerHTML=route==='dispute'?disputeLab.view():route=='home'?home():route==='tour'?tour():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
+ main.innerHTML=route==='ai'?lawBridgeAI.view(mid==='pro'):route==='dispute'?disputeLab.view():route=='home'?home():route==='tour'?tour():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
  if(route=='lawyers'&&guides[mid]?.[0]&&/^\d+$/.test(mid)){
  $('select').value=guides[mid][0];filter()
  }
+ if(route==='ai')lawBridgeAI.init()
  if(route==='dispute')disputeLab.init()
  const activeTab=$('.menu .chosen')
  if(activeTab){

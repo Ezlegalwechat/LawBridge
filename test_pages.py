@@ -2,7 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).parent
-assets = {'/': 'index.html', **{'/static/'+n:'static/'+n for n in ('site.js','experience.js','workspace.js','issue-model.js','dispute.js','practice.js','style.css','lawbridge.jpg')}}
+assets = {'/': 'index.html', **{'/static/'+n:'static/'+n for n in ('assistant.js','site.js','experience.js','workspace.js','issue-model.js','dispute.js','practice.js','style.css','lawbridge.jpg')}}
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='msedge')
     tab=browser.new_page()
@@ -18,6 +18,20 @@ with sync_playwright() as p:
     tab.route('**/*',serve)
     tab.goto('https://pages.test/')
     tab.wait_for_selector('.hero')
+    tab.click('nav .ai-link')
+    tab.fill('#ai-question','My landlord kept my deposit of $500 <img>')
+    tab.click('#ai-form button')
+    assert 'Tenancy disputes' in tab.inner_text('#ai-result')
+    assert not tab.locator('#ai-result img').count()
+    tab.click('.ai-tabs a:last-child')
+    tab.fill('#ai-question','Salary payment of $700')
+    tab.click('#ai-form button')
+    assert '$700' in tab.inner_text('#ai-result')
+    assert '$500' not in tab.inner_text('#ai-result')
+    with tab.expect_download():
+        tab.click('#ai-save')
+    tab.click('#ai-clear')
+    tab.click('nav .logo')
     tab.click('.lab-banner a')
     tab.wait_for_selector('#numbers .bar')
     assert 'S$2,400.00' in tab.inner_text('#numbers')
