@@ -456,3 +456,10 @@ html[lang=zh-Hans] em{font-style:normal}
 .lab form{margin-bottom:14px}
 .night .lab-banner a.btn{color:#aadcfb}
 @media(max-width:850px){.lab-grid{grid-template-columns:minmax(0,1fr)}.lab-tabs button{padding:8px 11px}.lab-banner{padding:20px}.lab-banner svg{display:none}.lab .card{padding:17px}.lab-numbers label{min-width:0}}
+
+.cloud-option{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.cloud-option label{margin:0 0 5px}
+.cloud-option:has(:checked){background:var(--pale)}
+.challenge>small,.ai-reply small,.ai-reply strong{display:block;margin-top:10px}
+.ai-reply p{margin:4px 0 12px}
+.ai-reply .row{margin-top:6px}

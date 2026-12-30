@@ -60,9 +60,10 @@ const disputeLab=(()=>{
   <label>${T('I represent','我代表')}<select id="side">${t.sides.map((x,i)=>`<option value="${i}" ${i===side?'selected':''}>${x}</option>`).join('')}</select></label>
   <div id="exchange" aria-live="polite">${exchange()}</div>
   <form data-path="debate" autocomplete="off"><textarea aria-label="${T('Your argument','您的论点')}" required name="position" maxlength="1200" placeholder="${T('What happened? What evidence supports your position?','发生了什么？有什么证据支持您的立场？')}"></textarea>
-  <label id="native-option" hidden><input type="checkbox" name="native"> Add a browser AI challenge in English</label>
+  ${S.openai?`<div class="cloud-option"><label><input type="checkbox" name="cloud"> ${T('Use OpenAI for this round','本轮使用 OpenAI')}</label><small>${T('Send fictional facts, amounts, settings and up to five recent turns to OpenAI. Do not enter personal or client information. Provider retention may apply.','将虚构案情、金额、设置及最近最多五轮对话发送至 OpenAI。请勿输入个人或客户信息。提供方可能保留数据。')} <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener">${T('Data policy ↗','数据政策 ↗')}</a></small></div>`:''}
+  <label id="native-option"  hidden><input type="checkbox" name="native"> Add a browser AI challenge in English</label>
   <div class="bar">${btn('example-argument',T('Use sample argument','填入示例'),'','plain')}<button class="primary">${T('Challenge me →','提出反驳 →')}</button></div></form>
-  <small>${T('A small bilingual model selects written challenges by issue. Chat stays in this tab until reload.','双语分类模型根据议题选择预写问题。刷新后对话清空。')}</small></section>
+  <small>${S.openai?T('OpenAI is optional for each round. Otherwise the local exercise runs.','每轮可选择 OpenAI，默认使用本地练习。'):T('Local practice uses a classifier and written challenges. OpenAI is offline here.','本地练习使用分类模型和预写问题。此处未启用 OpenAI。')} ${T('Reload to clear this exercise.','刷新后清空本页练习。')}</small></section>
   <section class="card"><h2>${T('Settlement scenarios','和解情景')}</h2>
   <p class="muted">${T('Test alternative figures in Singapore dollars. Editing these does not change the opening story. Set offers as additional payments, after any credits.','输入新元金额。报价为扣除已付款后仍需支付的金额。')}</p>
   <div class="lab-numbers">${[T('Original amount','原金额'),T('Already paid','已付'),T('Disputed deduction','争议扣款'),T('Payer offers','付款方报价'),T('Claimant asks','索赔方要价')].map((label,i)=>`<label>${label}<input type="text" inputmode="decimal" data-money="${i}" value="${esc(amounts[i])}" maxlength="14"></label>`).join('')}</div>
@@ -72,9 +73,44 @@ const disputeLab=(()=>{
   <div id="jurisdiction"></div></section></div>
   <div class="bar">${btn('report',T('Download practice notes ↓','下载练习笔记 ↓'),'','primary')}${link('guides',T('Explore legal guides →','查看法律指南 →'))}</div></div>`)
  }
+ function cloudResult(turn){
+  const labels={counterargument:T('Opposing position','对方立场'),evidence_gap:T('Evidence to check','待核实证据'),question:T('Your next question','反驳问题'),settlement_tradeoff:T('Settlement trade-offs','和解方案权衡'),procedure_check:T('Procedure to verify','程序核实')}
+  return `<div class="ai-reply"><small>OpenAI · ${T('Practice only · verify independently','仅供练习 · 请独立核实')}</small>${Object.entries(labels).map(([key,title])=>`<strong>${title}</strong><p>${esc(turn.cloud.answer[key])}</p>`).join('')}<small>${T('Official references supplied to the model','提供给模型的官方资料')}</small><div class="row">${Object.entries(turn.cloud.sources).map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>`).join('')}</div></div>`
+ }
+ async function requestChallenge(turn,form){
+  const version=serial
+  const button=form.querySelector('button.primary')
+  busy=true
+  button.disabled=true
+  button.textContent=T('Preparing a reply…','生成回复中…')
+  form.elements.cloud.checked=false
+  form.elements.native.disabled=false
+  try{
+   const payload={topic,scope:choice,lang:zh?'zh':'en',consent:true,
+    background:background||topics()[topic].story,amounts:amounts.map(x=>x.trim()),
+    turns:turns.slice(-5).map(x=>({text:x.text,side:x.side,reply:x.cloud?
+      (x.cloud.answer.counterargument+' '+x.cloud.answer.question).slice(0,1450):x.reply}))}
+   const response=await fetch('/dispute/reply',{method:'POST',credentials:'same-origin',redirect:'error',
+    headers:{'Content-Type':'application/json','X-CSRF':S.csrf},body:JSON.stringify(payload),signal:AbortSignal.timeout(42000)})
+   if(!response.ok)throw Error(String(response.status))
+   const data=await response.json()
+   if(version===serial)turn.cloud=data
+  }catch(err){
+   turn.failed=err.message==='429'?T('Request limit reached.','已达到请求上限。'):T('OpenAI did not respond.','OpenAI 未回复。')
+  }finally{
+   if(version===serial){
+    busy=false
+    button.disabled=false
+    button.textContent=T('Challenge me →','提出反驳 →')
+    turn.waiting=false
+    const feed=$('#exchange')
+    if(feed){feed.innerHTML=exchange();feed.lastElementChild.scrollIntoView({block:'nearest'})}
+   }
+  }
+ }
  function exchange(){
   const t=topics()[topic]
-  return turns.map(x=>`<div class="argument"><b>${t.sides[x.side]}</b><p>${esc(x.text)}</p></div><div class="challenge"><b>${t.sides[1-x.side]} · ${labels()[x.issue]}</b><p>${esc(x.reply)}</p>${x.generated?`<small>On-device AI · unverified</small><p>${esc(x.generated)}</p>`:''}</div>`).join('')||`<div class="challenge"><b>${T('Evidence to check','核对证据')}</b><p>${t.test}</p></div>`
+  return turns.map(x=>`<div class="argument"><b>${t.sides[x.side]}</b><p>${esc(x.text)}</p></div><div class="challenge"><b>${t.sides[1-x.side]} · ${labels()[x.issue]}</b>${x.waiting?T('Waiting for OpenAI…','正在等待 OpenAI…'):x.cloud?cloudResult(x):`<small>${x.failed?esc(x.failed)+' ':''}${T('Local exercise','本地练习')}</small><p>${esc(x.reply)}</p>`}${x.generated?`<small>On-device AI · unverified</small><p>${esc(x.generated)}</p>`:''}</div>`).join('')||`<div class="challenge"><b>${T('Evidence to check','核对证据')}</b><p>${t.test}</p></div>`
  }
 
  function rules(net){
@@ -112,6 +148,12 @@ const disputeLab=(()=>{
   calculate()
   $('[data-do=example-argument]').hidden=!!background
   detect()
+  const cloud=root.querySelector('[name=cloud]')
+  if(cloud)cloud.onchange=()=>{
+   const native=root.querySelector('[name=native]')
+   if(cloud.checked)native.checked=false
+   native.disabled=cloud.checked
+  }
   root.oninput=e=>{
    if(e.target.id==='facts'){
     background=e.target.value.trim()
@@ -129,6 +171,8 @@ const disputeLab=(()=>{
  async function argue(form){
   const text=form.elements.position.value.trim()
   if(!text||busy)return
+  const cloud=!!(S.openai&&form.elements.cloud?.checked)
+  if(cloud&&!calculate())return $('#numbers').scrollIntoView({block:'center'})
   const issue=classify(text),t=topics()[topic]
   const earlier=turns.filter(x=>x.issue===issue).length
   const counter=side?t.claim:t.defence
@@ -137,7 +181,7 @@ const disputeLab=(()=>{
    T('What can both sides agree on, and what amount still depends on that point?','双方有哪些共识？哪些金额仍取决于争议点？'),
    T('What new evidence would change your position?','什么新证据会改变您的立场？')
   ][(earlier-2)%3]
-  const turn={text,issue,side,reply:(turns.length===0&&!background?counter+' ':'')+question}
+  const turn={text,issue,side,waiting:cloud,reply:(turns.length===0&&!background?counter+' ':'')+question}
   turns.push(turn)
   $('#facts').readOnly=true
   const feed=$('#exchange')
@@ -145,6 +189,7 @@ const disputeLab=(()=>{
   show()
   form.elements.position.value=''
   form.elements.position.focus()
+  if(cloud)return requestChallenge(turn,form)
   if(ready&&!zh&&form.elements.native.checked){
    const version=serial
    busy=true
@@ -175,5 +220,5 @@ const disputeLab=(()=>{
    saveNotes(['LawBridge · Practice only · Singapore',topics()[topic].name,background||topics()[topic].story,...data,$('#exchange').innerText,$('#numbers').innerText,$('#scope').selectedOptions[0].textContent,$('#jurisdiction').innerText,...[...document.querySelectorAll('#jurisdiction a')].map(a=>a.href)].join('\n\n'),'dispute-practice')
   }
  }
- return {view,init,argue,action,classify}
+ return {view,init,argue,action,classify,reset}
 })()

@@ -7,6 +7,8 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 import pyotp
 from waitress import serve
+from http.client import HTTPException as ClientHTTPError
+import dispute_ai
 from protection import issue_code, use_code, scan_file, mail_ready, snapshot
 
 root = Path(__file__).parent
@@ -159,6 +161,7 @@ def state():
                           verified=bool(u.get('email_verified')),activity=u.get('activity',[]))
         result['cases']=[]
         if g.locked:return result
+        result['openai']=dispute_ai.enabled(u)
         if u['role']=='admin':
             result['applicants']=[dict(public(x),email=x['email'],credentials=x.get('credentials',''),
                 suspended=bool(x.get('suspended'))) for x in users.values() if x['role'] in ('pending','staff','lawyer')]
@@ -434,6 +437,27 @@ def generate(prompt):
         return json.loads(response.read(150000))['response']
     finally:
         con.close()
+
+@app.post('/dispute/reply')
+def dispute_reply():
+    check(g.u and not g.locked and dispute_ai.enabled(g.u))
+    check(request.content_length and request.content_length<=64000,413)
+    try:
+        case=dispute_ai.exercise(request.get_json())
+    except ValueError:
+        abort(400)
+    if not dispute_ai.reserve(g.c,g.u['id']):
+        abort(429)
+    audit(g.c,'dispute AI request')
+    g.c.commit()  # Release the SQLite write lock before network I/O.
+    try:
+        result=dispute_ai.respond(case)
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,ClientHTTPError):
+        return {'error':'AI unavailable'},503
+    current=get(g.c,'users',g.u['id'])
+    check(current and not current.get('suspended') and current.get('sid')==session.get('sid')
+          and dispute_ai.enabled(current))
+    return result
 
 @app.post('/guide-match')
 def guide_match():

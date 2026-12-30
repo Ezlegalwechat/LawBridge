@@ -154,7 +154,7 @@ function auth(register=false,pro=route=='pro'){
  (!register&&S.mail?btn('recover','Forgot password?','','plain'):'')+btn(register?'login':'register',register?T('Already registered? Sign in','已有账户？登录'):T('Create account','注册'),'','plain'))
 }
 function profile(){
- pop(esc(U.name),`<p>${esc(U.email)} · ${esc(U.role)}</p>${U.mfa?'Two-factor authentication enabled':btn('setup','Enable two-factor authentication')} ${btn('logout',T('Sign out','退出'))}<p>${U.verified?'Email verified':S.mail?btn('verify-email','Verify email'):'Email verification not configured'}</p>${details('Recent sign-ins · SGT', '<small>Only the latest session stays signed in.</small>'+U.activity.map(x=>`<p>${esc(x.at)} · ${esc(x.event)}<br><small>${esc(x.device)}</small></p>`).join(''))}`)
+ pop(esc(U.name),`<p>${esc(U.email)} · ${esc(U.role)}<br><small>Account ID · ${esc(U.id)}</small></p>${U.mfa?'Two-factor authentication enabled':btn('setup','Enable two-factor authentication')} ${btn('logout',T('Sign out','退出'))}<p>${U.verified?'Email verified':S.mail?btn('verify-email','Verify email'):'Email verification not configured'}</p>${details('Recent sign-ins · SGT', '<small>Only the latest session stays signed in.</small>'+U.activity.map(x=>`<p>${esc(x.at)} · ${esc(x.event)}<br><small>${esc(x.device)}</small></p>`).join(''))}`)
 }
 function enquire(id){
  if(!preview&&!U){sessionStorage.lawyer=id;return auth()}
@@ -274,7 +274,7 @@ async function refresh(){
    ]}
    return render()
  }
- S=await (await fetch('/state')).json();U=S.me;render()
+ S=await (await fetch('/state')).json();if(U?.id!==S.me?.id)disputeLab.reset();U=S.me;render()
 }
 async function post(path,body){
  if(preview)return practice.submit(path,body)

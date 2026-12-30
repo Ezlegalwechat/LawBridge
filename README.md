@@ -2,11 +2,21 @@
 
 ## Dispute room
 
-Open [the practice workspace](https://lawbridge.app/#dispute) to argue either side of a fictional salary, residential deposit or service invoice dispute. No sign-in is required. Text and calculations stay in the page until reset or reload. A downloaded report remains on the device.
+Open [the practice workspace](https://lawbridge.app/#dispute) to argue either side of a fictional salary, residential deposit or service invoice dispute. The GitHub Pages version uses browser-only practice. A downloaded report remains on the device.
 
 Run `python train_dispute.py` to rebuild `static/issue-model.js`. The model weights come from relative word and Chinese character-pair counts across 105 invented statements in seven categories. The highest-scoring topic selects a written question. These training samples contain no client files or case outcomes. The seven phrase checks in test_pages.py are regression checks only, not a measure of predictive accuracy.
 
-When an English browser model is already available through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), users can request an additional on-device counterquestion using the fictional background and up to five recent turns. Browser model output is unverified. The app does not download model weights for generative inference or call an external AI service for this feature.
+When an English browser model is already available through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), users can request an additional on-device counterquestion using the fictional background and up to five recent turns. Browser model output is unverified.
+
+### Optional OpenAI debate coach
+
+On the original Windows machine, double-click **Start LawBridge AI.cmd**. Enter a project API key in the hidden terminal prompt. Open http://127.0.0.1:8079 and sign in with the client4 account in private/pilot-logins.txt. Choose **Dispute room** and **Use OpenAI for this round**. Each checked submission can incur API charges. Close the terminal to stop this local service. No key is needed for offline exercises.
+
+On the Python host, set OPENAI_API_KEY in the hosting secret manager and LB_AI_USERS to comma-separated approved user IDs. Each signed-in user can check their account ID in their profile. Never put an API key in GitHub Pages, browser code, render.yaml or chat. The default model is gpt-5-mini. LB_OPENAI_MODEL can select a compatible reasoning model supporting structured Responses output and low reasoning effort.
+
+Each checked round sends the fictional facts, selected roles, topic, language, procedural context, figures and up to five recent debate turns (including prior local turns) to OpenAI. The model receives limited procedural notes from the references below. There is no live judgment retrieval or automated legal decision. Account credentials, files and case records are excluded. Store is set to false. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) describe provider retention. LawBridge logs request time and user ID for usage controls. Limits are 25 attempts per user and 100 total per rolling day, with five seconds between attempts per user. Review billing independently.
+
+Run python test_dispute_ai.py to test the protected route and browser workflow with simulated API responses. The integration requires live verification with an authorised OpenAI project before relying on model availability or quality.
 
 Figures are entered in SGD and calculated in cents. The examples test accepting all, half or none of a deduction. The midpoint is a calculation on the parties’ two offers. Neither the classification model nor the calculator estimates a judgment, likelihood of success or legally permissible deduction.
 
