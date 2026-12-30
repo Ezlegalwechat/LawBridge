@@ -1,5 +1,17 @@
 # LawBridge Singapore
 
+## Dispute room
+
+Open [the practice workspace](https://lawbridge.app/#dispute) to argue either side of a fictional salary, residential deposit or service invoice dispute. No sign-in is required. Text and calculations stay in the page until reset or reload. A downloaded report remains on the device.
+
+Run `python train_dispute.py` to rebuild `static/issue-model.js`. The model weights come from relative word and Chinese character-pair counts across 105 invented statements in seven categories. The highest-scoring topic selects a written question. These training samples contain no client files or case outcomes. The seven phrase checks in test_pages.py are regression checks only, not a measure of predictive accuracy.
+
+When an English browser model is already available through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api), users can request an additional on-device counterquestion using the fictional background and up to five recent turns. Browser model output is unverified. The app does not download model weights for generative inference or call an external AI service for this feature.
+
+Figures are entered in SGD and calculated in cents. The examples test accepting all, half or none of a deduction. The midpoint is a calculation on the parties’ two offers. Neither the classification model nor the calculator estimates a judgment, likelihood of success or legally permissible deduction.
+
+The limited procedural checks reference [MOM salary dispute guidance](https://www.mom.gov.sg/employment-practices/managing-employment-disputes), [employment claims](https://www.judiciary.gov.sg/civil/cases-eligible-employment-claim) and [small claims](https://www.judiciary.gov.sg/civil/cases-eligible-small-claim). Review all rules and exceptions with a Singapore legal professional before relying on them. The model does not decide eligibility.
+
 ## Hosted fictional pilot
 
 GitHub Pages serves the preview from the root index.html. The Python service serves the functional portals from static/index.html. They share the visual assets. Changing DNS alone cannot start the Python service.

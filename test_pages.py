@@ -2,11 +2,11 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).parent
-assets = {'/': 'index.html', **{'/static/'+n:'static/'+n for n in ('site.js','experience.js','workspace.js','practice.js','style.css','lawbridge.jpg')}}
+assets = {'/': 'index.html', **{'/static/'+n:'static/'+n for n in ('site.js','experience.js','workspace.js','issue-model.js','dispute.js','practice.js','style.css','lawbridge.jpg')}}
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='msedge')
     tab=browser.new_page()
-    tab.set_default_timeout(3500)
+    tab.set_default_timeout(9000)
     errors=[]
     tab.on('pageerror',lambda e: errors.append(str(e)))
     def serve(route):
@@ -18,6 +18,52 @@ with sync_playwright() as p:
     tab.route('**/*',serve)
     tab.goto('https://pages.test/')
     tab.wait_for_selector('.hero')
+    tab.click('.lab-banner a')
+    tab.wait_for_selector('#numbers .bar')
+    assert 'S$2,400.00' in tab.inner_text('#numbers')
+    assert 'S$2,000.00' in tab.inner_text('#numbers')
+    for text,issue in [('I received a bank transfer','payment'),('我有聊天记录','proof'),
+                       ('The landlord deducted the repair cost','loss'),('The deadline passed','timing'),
+                       ('Signed contract','terms'),('I want a compromise','offer'),('The work was poor','work')]:
+        assert tab.evaluate('s=>disputeLab.classify(s)', text)==issue,text
+    tab.fill('[name=position]','A bank transfer was made')
+    tab.click('[data-path=debate] .primary')
+    assert 'Payment' in tab.inner_text('#exchange')
+    tab.select_option('#side','1')
+    tab.click('[data-do=example-argument]')
+    tab.click('[data-path=debate] .primary')
+    assert tab.locator('.argument').count()==2
+    tab.fill('[data-money="0"]','20800.01')
+    assert 'Above the standard' in tab.inner_text('#jurisdiction')
+    tab.fill('[data-money="0"]','20800')
+    assert 'Within the standard' in tab.inner_text('#jurisdiction')
+    tab.fill('[data-money="0"]','30800.01')
+    assert 'Above both' in tab.inner_text('#jurisdiction')
+    tab.fill('[data-money="2"]','-1')
+    assert not tab.inner_text('#jurisdiction')
+    tab.on('dialog',lambda d:d.accept())
+    tab.click('[data-do=scenario][data-value="1"]')
+    tab.select_option('#scope',index=1)
+    assert 'lease' in tab.inner_text('#jurisdiction')
+    tab.click('[data-do=scenario][data-value="2"]')
+    tab.select_option('#scope',index=1)
+    assert 'outside Singapore' in tab.inner_text('#jurisdiction')
+    with tab.expect_download() as download:
+        tab.click('[data-do=report]')
+    assert 'Singapore' in download.value.path().read_text(encoding='utf8')
+    tab.evaluate("""window.LanguageModel={availability:async()=>'available',create:async()=>({
+      prompt:async prompt=>prompt.includes('Replacement facts')?'Which record supports delivery?':'Missing context',
+      destroy:()=>{}
+    })}""")
+    tab.click('[data-do=restart]')
+    tab.click('.scenario-text summary')
+    tab.fill('#facts','Replacement facts')
+    tab.check('[name=native]')
+    tab.fill('[name=position]','The service was completed')
+    tab.click('[data-path=debate] .primary')
+    tab.get_by_text('Which record supports delivery?',exact=True).wait_for()
+    tab.evaluate('delete window.LanguageModel')
+    tab.goto('https://pages.test/#home')
     tab.locator('[data-do=ask]').first.click()
     tab.wait_for_selector('dialog a')
     tab.fill('[data-path=followup] input[name=q]','rent deposit')
@@ -80,7 +126,7 @@ with sync_playwright() as p:
         tab.set_viewport_size(dict(width=width,height=840))
         for page in ['guides/saved','templates','lawyers','cases','pro','pro/inbox','pro/files',
                      'pro/tasks','pro/calendar','pro/drafts','pro/team','pro/plan','pro/timeline',
-                     'case/client-example','case/firm-example','research','home']:
+                     'dispute','case/client-example','case/firm-example','research','home']:
             tab.goto('https://pages.test/#'+page)
             tab.wait_for_function('r=>route===r.split("/")[0] && mid===r.split("/")[1]',arg=page)
             if page=='pro/calendar':

@@ -74,7 +74,7 @@ function home(){
  <p>${T('Start with a question in English or Chinese. Find the right guide and see what to bring to a consultation.','查阅新加坡法律指南，了解所需文件，用中文或英文准备咨询。')}</p>
  <form class="ask" role="search" data-path="ask" autocomplete="off">${icon('star')}<input name="q" aria-label="${T('Search legal guides','搜索法律指南')}" required maxlength="400" placeholder="${T('What would you like help with?','您需要什么帮助？')}"><button type="button" aria-label="Voice input" class="plain voice" data-do="voice"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" fill="none" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></button><button class="primary" aria-label="${T('Find guide','查找指南')}">${icon('arrow')}</button></form>
  <div class="row chips"><small>${T('Try','试试')}</small>${[T('Unpaid salary','拖欠工资'),T('Tenancy deposit','租房押金'),T('Small claims','小额索偿')].map(q=>btn('ask',q,q)).join('')}</div></div></section>`+
- `<section class="wrap explore"><div class="bar"><h2>${T('Explore LawBridge','探索 LawBridge')}</h2>${link('tour',T('Take a guided tour →','查看使用演示 →'))}</div><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">${icon('arrow')}</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Check what to do next and where to get help.','了解下一步和求助渠道。'),preview?T('Filter sample profiles by language and practice area.','按语言和专业领域筛选示例资料。'):T('Search by area and language','按领域和语言搜索'),T('Turn your notes into a meeting brief.','将笔记整理成咨询摘要。'),preview?T('Follow a sample case from enquiry to review.','体验从咨询到审核的全过程。'):T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div></section>`+landingExtras()
+ `<section class="wrap explore"><div class="lab-banner"><div>${icon('people')}<div><h3>${T('Practise a dispute','模拟争议')}</h3><span>${T('Test your argument and compare settlement offers.','练习反驳并比较和解方案。')}</span></div></div>${link('dispute',T('Open dispute room →','进入模拟室 →'),'btn')}</div><div class="bar"><h2>${T('Explore LawBridge','探索 LawBridge')}</h2>${link('tour',T('Take a guided tour →','查看使用演示 →'))}</div><div class="grid">${['book','people','paper','bag'].map((k,i)=>link(routes[i+1],`<span class="arrow">${icon('arrow')}</span><span class="tile">${icon(k)}</span><h3>${titles()[i+1]}</h3><span class="muted">${[T('Check what to do next and where to get help.','了解下一步和求助渠道。'),preview?T('Filter sample profiles by language and practice area.','按语言和专业领域筛选示例资料。'):T('Search by area and language','按领域和语言搜索'),T('Turn your notes into a meeting brief.','将笔记整理成咨询摘要。'),preview?T('Follow a sample case from enquiry to review.','体验从咨询到审核的全过程。'):T('View messages, files and tasks','查看信息、文件和任务')][i]}</span>`,'card')).join('')}</div></section>`+landingExtras()
 }
 function topicIntro(i){
  return [
@@ -246,14 +246,15 @@ function render(){
  document.documentElement.lang=zh?'zh-Hans':'en'
  document.body.classList.toggle("professional",route==="pro"||M?.pro||!!(U&&U.role!=="client"&&["cases","case","research"].includes(route)))
  header()
- const names={home:T('Home','首页'),guides:titles()[1],lawyers:titles()[2],templates:titles()[3],cases:titles()[4],pro:T('Professional workspace','专业工作台'),case:T('Case activity','案件动态'),tour:T('Guided tour','使用演示'),research:T('Research','法律研究')}
+ const names={dispute:T('Dispute room','争议模拟室'),home:T('Home','首页'),guides:titles()[1],lawyers:titles()[2],templates:titles()[3],cases:titles()[4],pro:T('Professional workspace','专业工作台'),case:T('Case activity','案件动态'),tour:T('Guided tour','使用演示'),research:T('Research','法律研究')}
  document.title=(Object.hasOwn(names,route)?names[route]:'Singapore')+' · LawBridge'
  $('nav a.active')?.setAttribute('aria-current','page')
  siteFooter()
- main.innerHTML=route=='home'?home():route==='tour'?tour():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
+ main.innerHTML=route==='dispute'?disputeLab.view():route=='home'?home():route==='tour'?tour():route=='guides'||route=='templates'?library():route=='lawyers'?directory():route=='case'&&M?casePage():route=='research'&&(preview||U&&['lawyer','staff'].includes(U.role))?wrap((preview?link('pro','← Workspace')+practice.notice():'')+'<h1>Legal research</h1>'+research()):dashboard()
  if(route=='lawyers'&&guides[mid]?.[0]&&/^\d+$/.test(mid)){
  $('select').value=guides[mid][0];filter()
  }
+ if(route==='dispute')disputeLab.init()
  const activeTab=$('.menu .chosen')
  if(activeTab){
   activeTab.setAttribute('aria-current','page')
@@ -303,6 +304,7 @@ async function post(path,body){
 document.onsubmit=e=>{
  e.preventDefault()
  let f=e.target,b=new FormData(f),path=f.dataset.path
+ if(path==='debate')return disputeLab.argue(f)
  if(path==='followup')return ask((b.get('q')+' '+b.get('previous')).slice(0,700))
  if(path=='ask')return ask(b.get('q'))
  if(M)b.set('mid',M.id)
@@ -323,6 +325,7 @@ document.onclick=e=>{
   $('#filter').focus()
  }
  if(preview)practice.click(a,v)
+ disputeLab.action(a,v)
  extraClick(a,v,b)
  accountTools(a,v,b)
  if(a=='lang'){

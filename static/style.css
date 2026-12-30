@@ -426,3 +426,33 @@ html[lang=zh-Hans] em{font-style:normal}
  .case-layout .activity-tabs button{font-size:13px;padding:6px 10px}
  .case-layout .bar input{min-width:0;flex:1 1 145px}
 }
+
+.lab-banner{background:linear-gradient(110deg,#102d49,#1b5282);border-radius:18px;color:white;display:flex;align-items:center;justify-content:space-between;padding:25px 30px;margin-bottom:36px;gap:18px;flex-wrap:wrap}
+.lab-banner>div{display:flex;align-items:center;gap:18px}
+.lab-banner svg{flex:none;color:#aadcfb;width:34px;height:34px}
+.lab-banner h3{margin-bottom:2px;font-size:21px}
+.lab-banner span{color:#d6ecff}
+.lab-banner a.btn{color:#103555}
+.lab h1{margin-top:12px}
+.lab>p{max-width:760px}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start;gap:22px;margin:22px 0}
+.lab h2{margin:0 0 14px;font-size:30px}
+.lab-grid .bar{gap:8px}
+.lab-tabs{gap:8px;margin-top:24px}
+.lab textarea{display:block;min-height:115px;width:100%;margin:12px 0}
+.lab #exchange{max-height:400px;overflow:auto}
+.argument,.challenge{padding:16px 18px;margin:12px 0;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.argument{background:#193e60;color:white;margin-left:28px}
+.challenge{background:var(--pale);margin-right:28px}
+.argument p,.challenge p{margin:6px 0 0}
+.lab-numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lab-numbers label{font-size:14px;margin:0}
+.lab-numbers label:first-child{grid-column:1/-1}
+.lab-numbers input{font-size:16px;font-variant-numeric:tabular-nums;padding:10px}
+.lab #numbers{margin:22px 0;padding:17px;background:var(--pale);border-radius:12px;font-size:15px;font-variant-numeric:tabular-nums}
+.lab #numbers .bar{margin-bottom:7px}
+.lab hr{border:0;border-top:1px solid #95b9d6;margin:14px 0}
+.lab #jurisdiction{font-size:15px;border-top:1px solid var(--line);padding-top:16px}
+.lab form{margin-bottom:14px}
+.night .lab-banner a.btn{color:#aadcfb}
+@media(max-width:850px){.lab-grid{grid-template-columns:minmax(0,1fr)}.lab-tabs button{padding:8px 11px}.lab-banner{padding:20px}.lab-banner svg{display:none}.lab .card{padding:17px}.lab-numbers label{min-width:0}}

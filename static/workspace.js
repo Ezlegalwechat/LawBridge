@@ -82,7 +82,7 @@ function workspace(pro){
  ${S.trial?`<p>Trial end date · ${esc(S.trial.until)}</p>`:''}
  <small>${T('No subscription will start automatically.','不会自动订阅。')}</small></div>`
  if(tab==='team')content=preview?'<p>Clara Tan · Lead<br>Kai Lee · Paralegal</p>':(S.team||[]).map(x=>`<p>${esc(x.name)} · ${esc(x.category)}</p>`).join('')||empty
- return wrap(`<div class="desk"><div class="side"><div class="bar"><b>${preview?(pro?T('Firm workspace','律所工作台'):T('Client portal','客户门户')):esc(U.name)}</b><button data-do="fold" aria-label="${T('Toggle workspace menu','切换工作台菜单')}" aria-expanded="true" class="plain">☰</button></div><div class="menu">${menu}${pro?link('research',T('Research →','法律研究 →')):''}${preview?link(pro?'cases':'pro',pro?T('Client view','客户视图'):T('Firm view','律师视图')):btn('profile',T('Settings','设置'),'','plain')}</div></div>
+ return wrap(`<div class="desk"><div class="side"><div class="bar"><b>${preview?(pro?T('Firm workspace','律所工作台'):T('Client portal','客户门户')):esc(U.name)}</b><button data-do="fold" aria-label="${T('Toggle workspace menu','切换工作台菜单')}" aria-expanded="true" class="plain">☰</button></div><div class="menu">${menu}${link('dispute',T('Dispute room →','争议模拟室 →'))}${pro?link('research',T('Research →','法律研究 →')):''}${preview?link(pro?'cases':'pro',pro?T('Client view','客户视图'):T('Firm view','律师视图')):btn('profile',T('Settings','设置'),'','plain')}</div></div>
  <div class="work">${preview?practice.notice():''}
  <div class="bar"><h1>${title}</h1>${pro?'':link('lawyers',titles()[2],'btn primary')}</div>${content}</div></div>`)
 }
